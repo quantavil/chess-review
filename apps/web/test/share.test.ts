@@ -10,9 +10,12 @@ import {
 } from '@chessreview/core'
 import {
   MAX_SHARE_TOKEN_CHARS,
+  decodePgnImportToken,
   decodeShareToken,
   deflateRaw,
+  encodePgnImportToken,
   encodeShareToken,
+  parseImportHash,
   shareUrlFor,
   toBase64Url,
 } from '../src/services/share'
@@ -83,5 +86,21 @@ describe('share link service', () => {
     expect(compressed.byteLength).toBeLessThan(2000)
     const token = toBase64Url(compressed)
     await expect(decodeShareToken(token, async () => emptyBook, 64 * 1024)).rejects.toThrow(/too large/)
+  })
+
+  it('compresses and restores a raw PGN import token and parses #/import URLs', async () => {
+    const token = await encodePgnImportToken(LEGAL)
+    expect(token.length).toBeLessThan(500)
+    await expect(decodePgnImportToken(token)).resolves.toBe(LEGAL)
+    await expect(decodePgnImportToken('')).rejects.toBeInstanceOf(ShareLinkError)
+    const emptyToken = toBase64Url(await deflateRaw(new Uint8Array(new TextEncoder().encode('   ').buffer)))
+    await expect(decodePgnImportToken(emptyToken)).rejects.toThrow(/no PGN/)
+
+    expect(parseImportHash(`#/import?z=${token}&u=Legal&ply=7`)).toEqual({
+      compressed: token,
+      pgn: null,
+      me: 'Legal',
+      ply: 7,
+    })
   })
 })

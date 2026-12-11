@@ -145,3 +145,54 @@ export async function shareUrlFor(pgn: string, review: Review, baseHref: string,
   u.hash = `#/share/${token}${ply > 0 ? `?ply=${ply}` : ''}`
   return u.href
 }
+
+/** Compresses a raw PGN string into a URL-safe base64 token suitable for `#/import?z=<token>`. */
+export async function encodePgnImportToken(pgn: string): Promise<string> {
+  const encoded = new TextEncoder().encode(pgn)
+  const copy = new Uint8Array(new ArrayBuffer(encoded.byteLength))
+  copy.set(encoded)
+  const token = toBase64Url(await deflateRaw(copy))
+  if (token.length > MAX_SHARE_TOKEN_CHARS) {
+    throw new ShareLinkError('This PGN is too long for an import link.')
+  }
+  return token
+}
+
+/** Decompresses a raw PGN string from a `#/import?z=<token>` URL fragment. */
+export async function decodePgnImportToken(
+  token: string,
+  maxBytes = MAX_DECOMPRESSED_BYTES,
+): Promise<string> {
+  if (!token || token.length > MAX_SHARE_TOKEN_CHARS) {
+    throw new ShareLinkError('This import link can’t be opened: the link is incomplete or too long.')
+  }
+  const inflated = await inflateRaw(fromBase64Url(token), maxBytes)
+  const pgn = new TextDecoder().decode(inflated).trim()
+  if (!pgn) {
+    throw new ShareLinkError('This import link can’t be opened: no PGN data was provided.')
+  }
+  return pgn
+}
+
+function parseImportPly(raw: string | null): number {
+  const n = raw !== null && /^\d+$/.test(raw) ? Number(raw) : 0
+  return Number.isSafeInteger(n) ? n : 0
+}
+
+export interface ImportTarget {
+  compressed: string | null
+  pgn: string | null
+  me: string | null
+  ply: number
+}
+
+/** Parses `#/import?z=<compressed-pgn>[&pgn=...][&u=<player>][&ply=<n>]` into its raw parameters. */
+export function parseImportHash(hash: string): ImportTarget {
+  const q = new URLSearchParams(hash.split('?')[1] ?? '')
+  return {
+    compressed: q.get('z'),
+    pgn: q.get('pgn'),
+    me: q.get('u') || null,
+    ply: parseImportPly(q.get('ply')),
+  }
+}

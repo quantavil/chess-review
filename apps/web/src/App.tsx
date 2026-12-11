@@ -7,6 +7,7 @@ import { applyUpdate, useUpdateReady } from './offline'
 // Every secondary route is loaded only when opened so the landing page stays small.
 const ReviewPage = lazy(() => import('./Review').then((m) => ({ default: m.ReviewPage })))
 const SharePage = lazy(() => import('./Share').then((m) => ({ default: m.SharePage })))
+const ImportPage = lazy(() => import('./Import').then((m) => ({ default: m.ImportPage })))
 const InsightsPage = lazy(() => import('./Insights').then((m) => ({ default: m.InsightsPage })))
 const TrainPage = lazy(() => import('./Train').then((m) => ({ default: m.TrainPage })))
 
@@ -74,6 +75,7 @@ function parsePly(raw: string | null): number {
 //   #/                                    game list
 //   #/review/<id>[?u=<name>&ply=<n>]      one review (u = whose games, ply = move to open on)
 //   #/share/<token>[?ply=<n>]             shared review carried in the URL fragment
+//   #/import?z=<token>[&u=<name>&ply=<n>] deep-link PGN import from external tools
 //   #/insights                            statistics across every stored review
 //   #/train[?tactic=<kind>&p=<side>&u=<name>]  puzzles made from your own mistakes (tactic = practise only that one)
 function parse(hash: string) {
@@ -130,6 +132,8 @@ export function App() {
         <Suspense fallback={<RouteLoading />}>
           {hash === '#/insights' ? (
             <InsightsPage />
+          ) : hash === '#/import' || hash.startsWith('#/import?') ? (
+            <ImportPage hash={hash} />
           ) : hash === '#/train' || hash.startsWith('#/train?') ? (
             <TrainPage {...trainFocus(hash)} />
           ) : share ? (
