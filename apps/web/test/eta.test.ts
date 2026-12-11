@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatRemaining, remainingMs } from '../src/services/eta'
+import { formatRemaining, remainingMs } from '../src/data/eta'
 
 describe('remainingMs', () => {
   it('waits for enough progress before estimating', () => {

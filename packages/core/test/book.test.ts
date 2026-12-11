@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
+import { describe, expect, it } from 'vitest'
 import { buildBook } from '../../../scripts/build-openings.mjs'
-import { createBook, emptyBook, type BookData } from '../src'
-import { readFixture, realBook } from './helpers'
+import { type BookData, createBook, emptyBook } from '../src'
 import openings from '../src/data/openings.json'
+import { readFixture, realBook } from './helpers'
 
 const tsv = readFileSync(fileURLToPath(new URL('../../../data/openings.tsv', import.meta.url)), 'utf8')
 
 describe('opening book', () => {
-  it('the committed openings.json is up to date with data/openings.tsv (run `pnpm data` if not)', () => {
+  it('the committed openings.json is up to date with data/openings.tsv (run `bun run data` if not)', () => {
     expect(buildBook(tsv)).toEqual(openings)
   })
 

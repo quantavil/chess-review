@@ -1,18 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import {
-  InvalidPgnError,
-  emptyBook,
-  freshProgress,
-  legalUci,
-  parseGame,
-  type AnalyseRequest,
-  type PuzzleRecord,
-} from '@chessreview/core'
+import { type AnalyseRequest, emptyBook, InvalidPgnError, legalUci, parseGame } from '@chessreview/core'
 import { EngineError, type PoolEngine } from '@chessreview/engine'
-import { EngineHost } from '../src/services/engine-host'
-import { EngineNotInstalled } from '../src/services/full-engine'
-import { ReviewService, type JobState } from '../src/services/reviews'
-import { memoryStore, type ReviewStore } from '../src/services/storage'
+import { describe, expect, it } from 'vitest'
+import { memoryStore, type ReviewStore } from '../src/data/db'
+import { EngineHost } from '../src/data/engine-host'
+import { type JobState, ReviewService } from '../src/data/reviews'
 
 const PGN = '[White "Ann"]\n[Black "Bob"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 1-0'
 
@@ -42,7 +33,7 @@ function setup(
   const make = (s: ReviewStore = store) =>
     new ReviewService({
       store: s,
-      engine: async () => host,
+      engine: host,
       loadBook: async () => emptyBook,
       engineId: 'fake',
       now: opts.now ?? (() => 1),
@@ -295,66 +286,10 @@ describe('ReviewService', () => {
     expect(writes).toBe(1)
   })
 
-  it('keys a review by its engine, and resumes a request with the engine it asked for', async () => {
-    const gate = new Promise<void>(() => undefined)
-    const first = setup({ gate })
-    expect(await first.service.idFor(PGN, 'quick', 'full')).not.toBe(await first.service.idFor(PGN, 'quick'))
-    const id = await first.service.start(PGN, 'quick', 'full')
-    expect(await first.store.getRequest(id)).toMatchObject({ engine: 'full' })
-
-    const second = setup()
-    await second.store.putRequest((await first.store.getRequest(id))!)
-    const state = await finish(second.service, id)
-    expect(state.status === 'done' && state.review.settings.engine).toBe('full')
-  })
-
-  it('reports an engine that is not available on this device in words the user can act on', async () => {
-    const { store } = setup()
-    const service = new ReviewService({
-      store,
-      engine: async () => {
-        throw new EngineNotInstalled()
-      },
-      loadBook: async () => emptyBook,
-      engineId: 'fake',
-    })
-    const state = await finish(service, await service.start(PGN, 'quick'))
-    expect(state).toMatchObject({ status: 'error', message: expect.stringContaining('isn’t downloaded') })
-  })
-
-  it('queues a batch in order, reports it while it runs, and notifies on every change', async () => {
-    let release!: () => void
-    const gate = new Promise<void>((r) => (release = r)) // holds the engine so the queue can be seen
-    const { service } = setup({ gate })
-    const other = '1. d4 d5 2. c4 e6 *'
-    let changes = 0
-    service.onChange(() => changes++)
-    const ids = await service.startMany([PGN, other], 'quick')
-    expect(service.active().map((a) => a.id)).toEqual(ids)
-    release()
-    const states = await Promise.all(ids.map((id) => finish(service, id)))
-    expect(states.map((s) => s.status)).toEqual(['done', 'done'])
-    expect(service.active()).toEqual([])
-    expect(service.completed).toBe(2)
-    expect(changes).toBeGreaterThan(2)
-  })
-
-  it('cancels a whole batch', async () => {
-    let release!: () => void
-    const gate = new Promise<void>((r) => (release = r))
-    const { service, store } = setup({ gate })
-    const ids = await service.startMany([PGN, '1. d4 d5 *'], 'quick')
-    const outcomes = Promise.all(ids.map((id) => finish(service, id)))
-    service.cancelAll()
-    release()
-    expect((await outcomes).map((s) => s.status)).toEqual(['missing', 'missing'])
-    expect(await store.allRequests()).toEqual([])
-  })
-
   it('resumes every unfinished request from an earlier session, oldest first', async () => {
     const gate = new Promise<void>(() => undefined) // the first session never finishes
     const first = setup({ gate })
-    const ids = await first.service.startMany([PGN, '1. d4 d5 *'], 'quick')
+    const ids = [await first.service.start(PGN, 'quick'), await first.service.start('1. d4 d5 *', 'quick')]
     const second = setup()
     for (const r of await first.store.allRequests()) await second.store.putRequest(r)
     await second.service.resumePending()
@@ -409,49 +344,34 @@ describe('ReviewService', () => {
     expect(await service.open(id)).toEqual({ status: 'missing' })
   })
 
-  it('exports and restores a device backup while merging puzzle progress', async () => {
-    const first = setup()
-    const id = await first.service.start(PGN, 'quick')
-    await finish(first.service, id)
-    const puzzleA: PuzzleRecord = {
-      id: 'ann|pos-a',
-      player: 'ann',
-      gameId: id,
-      opponent: 'Bob',
-      date: '2026-10-01',
-      tactic: 'fork',
-      perspective: 'missed',
-      checkedWith: { depth: 18, nodes: 3_000_000 },
-      puzzle: null,
-      progress: { ...freshProgress(), box: 2, attempts: 3, solved: 2, lastAt: 500 },
-    }
-    await first.store.putPuzzles([puzzleA])
-    const backupText = await first.service.exportDeviceBackup()
-
-    // Another device already has a newer local attempt on puzzleA; restore must keep the newer progress.
-    const second = setup()
-    const newerLocal: PuzzleRecord = {
-      ...puzzleA,
-      progress: { ...freshProgress(), box: 3, attempts: 5, solved: 4, lastAt: 900 },
-    }
-    await second.store.putPuzzles([newerLocal])
-    const res = await second.service.restoreDeviceBackup(backupText)
-    expect(res).toEqual({ reviews: 1, puzzles: 1, rebuiltReviews: 0, skippedReviews: 0 })
-    expect((await second.store.getReview(id))?.review.white).toBe('Ann')
-    expect((await second.store.allPuzzles())[0]?.progress.attempts).toBe(5)
+  it('reports the queue in order while it runs, and notifies on every change', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r)) // holds the engine so the queue can be seen
+    const { service } = setup({ gate })
+    let changes = 0
+    service.onChange(() => changes++)
+    const ids = [await service.start(PGN, 'quick'), await service.start('1. d4 d5 2. c4 e6 *', 'quick')]
+    expect(service.active().map((a) => a.id)).toEqual(ids)
+    release()
+    const states = await Promise.all(ids.map((id) => finish(service, id)))
+    expect(states.map((s) => s.status)).toEqual(['done', 'done'])
+    expect(service.active()).toEqual([])
+    expect(service.revision).toBe(2)
+    expect(changes).toBeGreaterThan(2)
   })
 
-  it('notifies watchers once when importing a single review', async () => {
-    const first = setup()
-    const id = await first.service.start(PGN, 'quick')
-    const done = await finish(first.service, id)
-    if (done.status !== 'done') throw new Error('expected done')
-
-    const second = setup()
-    let notifications = 0
-    second.service.onChange(() => notifications++)
-    await second.service.importReview(id, PGN, done.review)
-    expect(notifications).toBe(1)
-    expect(second.service.revision).toBe(1)
+  it('clears everything, cancelling what is running and waiting', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    const { service, store } = setup({ gate })
+    const ids = [await service.start(PGN, 'quick'), await service.start('1. d4 d5 *', 'quick')]
+    const outcomes = Promise.all(ids.map((id) => finish(service, id)))
+    await new Promise((r) => setTimeout(r, 0)) // let the subscriptions attach, as an open screen has
+    const cleared = service.clearAll()
+    release()
+    await cleared
+    expect((await outcomes).map((s) => s.status)).toEqual(['missing', 'missing'])
+    expect(await store.allRequests()).toEqual([])
+    expect(await store.allMeta()).toEqual([])
   })
 })

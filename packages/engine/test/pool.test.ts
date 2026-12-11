@@ -1,6 +1,6 @@
+import { type AnalyseRequest, AnalysisAborted } from '@chessreview/core'
 import { describe, expect, it } from 'vitest'
-import { AnalysisAborted, type AnalyseRequest } from '@chessreview/core'
-import { EnginePool, EngineError, defaultConcurrency, type PoolEngine } from '../src'
+import { defaultConcurrency, EngineError, EnginePool, type PoolEngine } from '../src'
 
 const result = (n: number) => ({
   eval: { cp: n, mate: null },

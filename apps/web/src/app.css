@@ -1,0 +1,175 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#edebe9, #161512);
+  --panel: light-dark(#fff, #262421);
+  --panel2: light-dark(#f2f1f0, #302e2c);
+  --line: light-dark(#d9d9d9, #3a3835);
+  --text: light-dark(#4d4d4d, #bababa);
+  --strong: light-dark(#222, #e3e3e3);
+  --dim: light-dark(#636363, #999794);
+  --area: light-dark(rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.34));
+  --accent: #3692e7;
+  --primary: #1b78d0;
+  --current: #1b5d99;
+  --inaccuracy: light-dark(#1c6f9e, #56b4e9);
+  --mistake: light-dark(#8f6200, #e69f00);
+  --blunder: light-dark(#c22728, #f87171);
+  --brilliant: light-dark(#0f766e, #1baca6);
+  --great: light-dark(#2f5fa8, #7ba6e0);
+  --good: light-dark(#3f6b16, #7fb342);
+  --header: 60px;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px / 1.4 "Noto Sans Variable",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.panel {
+  background: var(--panel);
+  border-radius: 5px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+.btn {
+  display: inline-block;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--panel2);
+  color: var(--strong);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover {
+  filter: brightness(1.12);
+}
+.btn.primary {
+  background: var(--primary);
+  color: #fff;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.field {
+  padding: 8px 12px;
+  background: var(--bg);
+  color: var(--strong);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 15px;
+}
+.notice {
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 20px;
+}
+.notice h1 {
+  margin-bottom: 8px;
+  font-size: 20px;
+  color: var(--strong);
+}
+.notice p {
+  margin-bottom: 12px;
+}
+.error {
+  color: var(--blunder);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 800px) {
+  :root {
+    --header: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every component's own animation */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: and every transition */
+    transition: none !important;
+  }
+}
+
+/* Chessground rounds the board to a multiple of 8px; keep what is left over even on both sides. */
+cg-container {
+  inset-inline: 0;
+  margin-inline: auto;
+}
+
+/*
+ * Coordinates: rank numbers at the top left of the left-hand squares, file letters at the bottom right
+ * of the bottom ones. The library's own offsets overflow the page by 18px on a phone, and its colours
+ * assume other edges.
+ */
+.cg-wrap coords {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 1;
+}
+.cg-wrap coords.ranks {
+  top: 0;
+  left: 3px;
+}
+.cg-wrap coords.ranks coord {
+  transform: none;
+}
+.cg-wrap coords.files {
+  bottom: 0;
+  left: 0;
+  text-align: right;
+  text-transform: none;
+}
+.cg-wrap coords.files coord {
+  padding-right: 3px;
+}
+.cg-wrap.orientation-white coords.ranks coord:nth-child(odd),
+.cg-wrap.orientation-white coords.files coord:nth-child(odd),
+.cg-wrap.orientation-black coords.ranks coord:nth-child(even),
+.cg-wrap.orientation-black coords.files coord:nth-child(even) {
+  color: #f0d9b5;
+}
+.cg-wrap.orientation-white coords.ranks coord:nth-child(even),
+.cg-wrap.orientation-white coords.files coord:nth-child(even),
+.cg-wrap.orientation-black coords.ranks coord:nth-child(odd),
+.cg-wrap.orientation-black coords.files coord:nth-child(odd) {
+  color: #946743;
+}

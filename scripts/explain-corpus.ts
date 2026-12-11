@@ -2,8 +2,7 @@
 // review-games.ts) and reports how often an explanation was given, by label and by kind. With
 // --print it also prints each explanation with its board, for checking them by hand.
 //
-//   node --experimental-transform-types --no-warnings --import ./scripts/ts-hooks.mjs \
-//     scripts/explain-corpus.ts reviews.ndjson [--print]
+//   bun scripts/explain-corpus.ts reviews.ndjson [--print]
 import { readFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { explainReviewMove, moveName, type Review } from '../packages/core/src/index.ts'
@@ -41,7 +40,7 @@ for (const row of readFileSync(file, 'utf8').split('\n')) {
         new Chess(review.fens[i]!)
           .ascii()
           .split('\n')
-          .map((l) => '   ' + l)
+          .map((l) => `   ${l}`)
           .join('\n'),
       )
     }

@@ -1,7 +1,7 @@
+import { type AnalyseRequest, type AnalyseResult, AnalysisAborted, type Engine } from '@chessreview/core'
 import { describe, expect, it } from 'vitest'
-import { AnalysisAborted, type AnalyseRequest, type AnalyseResult, type Engine } from '@chessreview/core'
-import { cachedEngine, evalCacheKey } from '../src/services/eval-cache'
-import { memoryStore } from '../src/services/storage'
+import { memoryStore } from '../src/data/db'
+import { cachedEngine, evalCacheKey } from '../src/data/eval-cache'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 

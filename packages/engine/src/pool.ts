@@ -1,4 +1,4 @@
-import { AnalysisAborted, type AnalyseRequest, type AnalyseResult, type Engine } from '@chessreview/core'
+import { type AnalyseRequest, type AnalyseResult, AnalysisAborted, type Engine } from '@chessreview/core'
 import { EngineError } from './uci'
 
 export interface PoolEngine extends Engine {
@@ -21,7 +21,6 @@ interface Task {
 export class EnginePool implements Engine {
   private idle: PoolEngine[] = []
   private queue: Task[] = []
-  private busy = 0
   private creating = 0
   private all = new Set<PoolEngine>()
   private disposed = false
@@ -93,16 +92,13 @@ export class EnginePool implements Engine {
   }
 
   private run(engine: PoolEngine, task: Task): void {
-    this.busy++
     engine.analyse(task.req, task.signal).then(
       (r) => {
-        this.busy--
         this.idle.push(engine)
         task.resolve(r)
         this.pump()
       },
       (err) => {
-        this.busy--
         if (err instanceof AnalysisAborted) {
           this.idle.push(engine)
           task.reject(err)

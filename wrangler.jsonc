@@ -1,6 +1,0 @@
-// Cloudflare Pages project config. Deploy with: pnpm build && pnpm dlx wrangler pages deploy
-{
-  "name": "chessreview",
-  "compatibility_date": "2026-10-01",
-  "pages_build_output_dir": "./apps/web/dist",
-}

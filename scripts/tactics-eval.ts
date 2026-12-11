@@ -1,16 +1,15 @@
-// Measures the tactic detectors in packages/core/src/tactics against the Lichess puzzle database,
+// Measures the tactic detectors in packages/core/src/explain against the Lichess puzzle database,
 // whose puzzles carry theme tags (fork, pin, skewer, ...). For every puzzle, the first move is the
 // mistake and the rest is the line that punishes it: exactly what the "allowed" explanations read.
 //
-//   node --experimental-transform-types --no-warnings --import ./scripts/ts-hooks.mjs \
-//     scripts/tactics-eval.ts puzzles.ndjson [limit] [--examples kind]
+//   bun scripts/tactics-eval.ts puzzles.ndjson [limit] [--examples kind]
 //
 // Input: one JSON object per line with the Lichess CSV fields PuzzleId, FEN, Moves and Themes
 // (the CC0 puzzle database: https://database.lichess.org/#puzzles). Output: per motif, how often the
 // detector fired, its precision against the tags, and its recall.
 import { readFileSync } from 'node:fs'
-import { findMotif, replay, type MotifKind } from '../packages/core/src/index.ts'
-import { isBackRankMate } from '../packages/core/src/tactics/explain.ts'
+import { isBackRankMate } from '../packages/core/src/explain/explain.ts'
+import { findMotif, type MotifKind, replay } from '../packages/core/src/index.ts'
 
 type Kind = MotifKind | 'backRankMate'
 

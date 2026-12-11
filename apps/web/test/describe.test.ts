@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describePosition } from '../src/describe'
+import { describePosition } from '../src/board/describe'
 
 describe('describePosition', () => {
   it('names every piece by side and kind, with its squares', () => {

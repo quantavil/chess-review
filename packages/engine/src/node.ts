@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline'
 import { Emitter, type Transport } from './transport'
 
 /** Transport over a native UCI engine process (for tests, tooling and a future CLI). */
-export function processTransport(command: string, args: string[] = []): Transport {
+function processTransport(command: string, args: string[] = []): Transport {
   const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'ignore'] })
   const lines = new Emitter<string>()
   const errors = new Emitter<Error>()
@@ -13,7 +13,7 @@ export function processTransport(command: string, args: string[] = []): Transpor
   child.on('error', (e) => errors.emit(e))
   child.on('exit', (code) => errors.emit(new Error(`engine process exited (${code})`)))
   return {
-    send: (line) => child.stdin.write(line + '\n'),
+    send: (line) => child.stdin.write(`${line}\n`),
     onLine: (l) => lines.on(l),
     onError: (l) => errors.on(l),
     terminate: () => child.kill(),

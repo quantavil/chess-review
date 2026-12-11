@@ -3,10 +3,10 @@ import {
   buildReview,
   classifyByLoss,
   createBook,
+  type EngineRecord,
   emptyBook,
   openingFromHeaders,
   parseGame,
-  type EngineRecord,
   type ReviewSettings,
 } from '../src'
 

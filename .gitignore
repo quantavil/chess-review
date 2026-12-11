@@ -1,14 +1,9 @@
 node_modules/
 dist/
-dist-full-engine/
-.venv/
-__pycache__/
-*.egg-info/
-cache/
 .DS_Store
 # engine binaries are copied from the stockfish package at install time
 apps/web/public/engine/
-# generated from data/openings.tsv by `pnpm data`
-packages/core/src/book-data.ts
 test-results/
 playwright-report/
+# design mocks and screenshots
+.impeccable/

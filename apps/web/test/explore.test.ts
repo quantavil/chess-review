@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { explore, fenOf, lineMoves, play, stepTo, targets } from '../src/explore'
+import { explore, fenOf, lineMoves, play, stepTo, targets } from '../src/board/explore'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 

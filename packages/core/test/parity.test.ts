@@ -1,13 +1,14 @@
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { buildReview, parseGame, type EngineRecord, type ReviewSettings } from '../src'
+import { buildReview, type EngineRecord, parseGame, type ReviewSettings } from '../src'
 import { readFixture, realBook } from './helpers'
 
 /**
- * Golden parity: the TypeScript classifier must reproduce the Python reference review exactly when
- * given the same engine output. Python rounds some fields when it serialises, so numbers are
- * compared to within that rounding; labels, counts, notation and positions must be identical.
+ * Golden parity: given the same engine output, the classifier must reproduce the recorded reviews.
+ * They are frozen output of the Python implementation the code was ported from (now removed), which
+ * rounded some fields, so numbers are compared to within that rounding; labels, counts, notation and
+ * positions must be identical.
  */
 
 interface PyMove {
@@ -105,7 +106,9 @@ describe.each(names)('parity with the Python reference: %s', (name) => {
       expect(m.gap === null, `${at} gap presence`).toBe(p.gap === null)
       if (m.gap !== null) expect(near(m.gap, p.gap!, 1), `${at} gap ${m.gap} vs ${p.gap}`).toBe(true)
     })
-    review.winSeries.forEach((w, i) => expect(near(w, py.win_series[i]!, 2), `winSeries[${i}]`).toBe(true))
+    review.winSeries.forEach((w, i) => {
+      expect(near(w, py.win_series[i]!, 2), `winSeries[${i}]`).toBe(true)
+    })
     expect(review.evals).toEqual(py.evals)
   })
 

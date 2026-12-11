@@ -1,13 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
 import {
+  type EngineRecord,
   evaluatePositions,
   parseGame,
-  replay,
-  type EngineRecord,
   type ReviewSettings,
+  replay,
 } from '@chessreview/core'
+import { describe, expect, it } from 'vitest'
 import { EnginePool, UciEngine } from '../src'
 import { wasmNodeTransport } from '../src/node'
 

@@ -1,0 +1,113 @@
+<script lang="ts">
+  import { moveName, type Review } from '@chessreview/core'
+  import { graphSummary } from './model'
+
+  let {
+    review,
+    ply,
+    points,
+    onselect,
+  }: { review: Review; ply: number; points: number[]; onselect: (ply: number) => void } = $props()
+
+  const n = $derived(review.winSeries.length - 1)
+  const x = (i: number) => (i / Math.max(1, n)) * 1000
+  const line = $derived(
+    review.winSeries.map((v, i) => `${x(i).toFixed(1)},${(100 - v).toFixed(1)}`).join(' '),
+  )
+  const current = $derived(review.moves[ply - 1])
+</script>
+
+<div class="graph">
+  <svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label={graphSummary(review)}>
+    <polygon class="area" points="0,50 {line} 1000,50" />
+    <polyline class="curve" points={line} />
+    <line class="mid" x1="0" x2="1000" y1="50" y2="50" />
+    {#each points as p (p)}
+      {@const y = 100 - review.winSeries[p]!}
+      <line class="turn" x1={x(p)} x2={x(p)} y1="0" y2="100" />
+      <line class="dot" class:on={p === ply} x1={x(p)} x2={x(p)} y1={y} y2={y + 0.01} />
+    {/each}
+    <line class="cursor" x1={x(ply)} x2={x(ply)} y1="0" y2="100" />
+  </svg>
+  <!-- A range input over the picture gives click, drag and keyboard seeking natively. -->
+  <input
+    type="range"
+    min="0"
+    max={n}
+    value={ply}
+    aria-label="Position in the game"
+    aria-valuetext={current ? moveName(current) : 'Start'}
+    oninput={(e) => onselect(Number(e.currentTarget.value))}
+  >
+</div>
+
+<style>
+  .graph {
+    position: relative;
+    height: 100%;
+    padding: 6px 0;
+    background: var(--panel);
+    border-radius: 5px;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  line,
+  polyline {
+    vector-effect: non-scaling-stroke;
+  }
+  .area {
+    fill: var(--area);
+  }
+  .curve {
+    fill: none;
+    stroke: #d85000;
+    stroke-width: 1.5;
+  }
+  .mid {
+    stroke: #707070;
+    stroke-width: 1;
+  }
+  .turn {
+    stroke: #777;
+    stroke-width: 1;
+  }
+  .dot {
+    stroke: #db3031;
+    stroke-width: 9;
+    stroke-linecap: round;
+  }
+  .dot.on {
+    stroke-width: 12;
+  }
+  .cursor {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+    opacity: 0;
+  }
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: 2px;
+    height: 100%;
+  }
+  input::-moz-range-thumb {
+    width: 2px;
+    height: 100%;
+    border: 0;
+  }
+  .graph:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+  }
+</style>

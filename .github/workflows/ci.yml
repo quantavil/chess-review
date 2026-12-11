@@ -19,40 +19,22 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      # Installs the pnpm version pinned in package.json's packageManager field.
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm case-check
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm format:check
-      # Unit tests plus the real-engine integration tests (Stockfish WASM in Node, checked against Python fixtures).
-      - run: pnpm test
-      - run: pnpm build
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run build
       # Fails if the download a visitor pays for grows past its budget (scripts/check-bundle.mjs).
-      - run: pnpm budget
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: bun run budget
+      - run: bunx playwright install --with-deps chromium
         working-directory: apps/web
-      - run: pnpm --filter @chessreview/web e2e
+      - run: bun run --filter @chessreview/web e2e
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-traces
           path: apps/web/test-results
-
-  reference:
-    # The Python implementation is the oracle for the TypeScript port; keep it green.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-      - run: pip install -e "reference/python[dev]"
-      - run: pytest
-        working-directory: reference/python

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LichessError, fetchLichessGames } from '../src/services/lichess'
+import { fetchLichessGames, LichessError } from '../src/import/lichess'
 
 const game = (over: Record<string, unknown> = {}) => ({
   id: 'abcd1234',
@@ -15,7 +15,7 @@ const game = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 const ndjson = (games: unknown[], status = 200) =>
-  new Response(games.map((g) => JSON.stringify(g)).join('\n') + '\n', { status })
+  new Response(`${games.map((g) => JSON.stringify(g)).join('\n')}\n`, { status })
 
 describe('fetchLichessGames', () => {
   it('asks for recent games as ndjson with clocks and openings', async () => {

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  dedupeByPosition,
-  puzzleCandidates,
-  verifyPuzzle,
   type AnalyseRequest,
+  dedupeByPosition,
   type Engine,
   type MoveReview,
+  puzzleCandidates,
   type Review,
+  verifyPuzzle,
 } from '../src'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'

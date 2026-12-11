@@ -1,23 +1,22 @@
-// Reviews a batch of games with the shipped engine (Stockfish WASM, run in Node) and writes the
+// Reviews a batch of games with the shipped engine (Stockfish WASM) and writes the
 // reviews as JSON lines, for measuring the review rules and the tactic explanations on real games.
 //
-//   node --experimental-transform-types --no-warnings --import ./scripts/ts-hooks.mjs \
-//     scripts/review-games.ts games.pgn out.ndjson [--preset quick|standard|deep] [--engine lite-single|single] [--workers N]
+//   bun scripts/review-games.ts games.pgn out.ndjson [--preset quick|standard|deep] [--engine lite-single|single] [--workers N]
 //
 // Input: a PGN file with one or more games. Games already in the output are skipped, so an
 // interrupted run continues where it stopped.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
-import { createBook, type BookData } from '../packages/core/src/book.ts'
 import {
   buildReview,
   evaluatePositions,
+  type PresetName,
   parseGame,
   settingsFor,
-  type PresetName,
 } from '../packages/core/src/index.ts'
+import { type BookData, createBook } from '../packages/core/src/review/book.ts'
 import { EnginePool, UciEngine } from '../packages/engine/src/index.ts'
-import { wasmNodeTransport, type StockfishFlavor } from '../packages/engine/src/node.ts'
+import { type StockfishFlavor, wasmNodeTransport } from '../packages/engine/src/node.ts'
 
 const args = process.argv.slice(2)
 const opt = (name: string, fallback: string) => {
@@ -63,7 +62,7 @@ for (const pgn of pgns) {
   const game = parseGame(pgn)
   const records = await evaluatePositions(game, pool, settings)
   const review = buildReview(game, records, book, settings)
-  appendFileSync(output, JSON.stringify({ pgn, review }) + '\n')
+  appendFileSync(output, `${JSON.stringify({ pgn, review })}\n`)
   console.log(
     `${n}/${pgns.length} ${review.white} - ${review.black}: ${game.moves.length} plies, ${((Date.now() - started) / 1000).toFixed(0)} s`,
   )

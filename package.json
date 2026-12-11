@@ -1,44 +1,40 @@
 {
   "name": "chessreview",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "license": "GPL-3.0-or-later",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "trustedDependencies": [
+    "stockfish"
+  ],
   "scripts": {
-    "dev": "pnpm --filter @chessreview/web dev",
-    "build": "pnpm --filter @chessreview/web build",
-    "typecheck": "pnpm -r --if-present typecheck && tsc -p scripts",
+    "dev": "bun run --filter @chessreview/web dev",
+    "build": "bun run --filter @chessreview/web build",
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/core/tsconfig.test.json && tsc -p packages/engine/tsconfig.json && bun run --filter @chessreview/web typecheck && tsc -p scripts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "data": "node scripts/build-openings.mjs",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "check": "pnpm case-check && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
-    "case-check": "node scripts/check-case-clash.mjs",
-    "e2e": "pnpm build && pnpm --filter @chessreview/web e2e",
-    "review-games": "node --experimental-transform-types --no-warnings --import ./scripts/ts-hooks.mjs scripts/review-games.ts",
-    "explain-corpus": "node --experimental-transform-types --no-warnings --import ./scripts/ts-hooks.mjs scripts/explain-corpus.ts",
-    "tactics-eval": "node --experimental-transform-types --no-warnings --import ./scripts/ts-hooks.mjs scripts/tactics-eval.ts",
-    "budget": "node scripts/check-bundle.mjs",
-    "puzzle-prototype": "node --experimental-transform-types --no-warnings --import ./scripts/ts-hooks.mjs scripts/puzzle-prototype.ts",
-    "label-audit": "node --experimental-transform-types --no-warnings --import ./scripts/ts-hooks.mjs scripts/label-audit.ts",
-    "screenshots": "node scripts/screenshots.mjs"
-  },
-  "engines": {
-    "node": ">=20"
+    "lint": "biome check",
+    "format": "biome check --write",
+    "case-check": "bun scripts/check-case-clash.mjs",
+    "check": "bun run case-check && bun run typecheck && bun run lint && bun run test",
+    "e2e": "bun run build && bun run --filter @chessreview/web e2e",
+    "budget": "bun scripts/check-bundle.mjs",
+    "data": "bun scripts/build-openings.mjs",
+    "review-games": "bun scripts/review-games.ts",
+    "explain-corpus": "bun scripts/explain-corpus.ts",
+    "tactics-eval": "bun scripts/tactics-eval.ts",
+    "label-audit": "bun scripts/label-audit.ts"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^26.6.4",
     "chess.js": "^1.4.0",
-    "eslint": "^10.12.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.13.0",
-    "prettier": "^3.9.9",
     "typescript": "~6.0",
-    "typescript-eslint": "^8.71.1",
     "vitest": "^5.0.3"
   },
-  "packageManager": "pnpm@10.34.6"
+  "packageManager": "bun@1.4.5"
 }

@@ -1,7 +1,7 @@
 import {
-  AnalysisAborted,
   type AnalyseRequest,
   type AnalyseResult,
+  AnalysisAborted,
   type Engine,
   MATE_CP,
 } from '@chessreview/core'

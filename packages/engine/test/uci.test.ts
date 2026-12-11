@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
 import { AnalysisAborted } from '@chessreview/core'
-import { EngineError, UciEngine, parseInfo, toWhitePov } from '../src'
+import { describe, expect, it } from 'vitest'
+import { EngineError, parseInfo, toWhitePov, UciEngine } from '../src'
 import { BLACK_TO_MOVE, FakeTransport, START } from './fake'
 
 describe('parseInfo', () => {

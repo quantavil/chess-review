@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PoolEngine } from '@chessreview/engine'
-import { EngineHost } from '../src/services/engine-host'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { EngineHost } from '../src/data/engine-host'
 
 const result = { eval: { cp: 0, mate: null }, best: 'e2e4', pv: ['e2e4'], depth: 1, nodes: 1 }
 
@@ -51,7 +51,10 @@ describe('EngineHost', () => {
     const host = new EngineHost(create, 1, 1000)
     let release!: () => void
     const gate = new Promise<void>((r) => (release = r))
-    const long = host.use(async (e) => (await gate, e.analyse({ fen: 'x', depth: 1, nodes: 1 })))
+    const long = host.use(async (e) => {
+      await gate
+      return e.analyse({ fen: 'x', depth: 1, nodes: 1 })
+    })
     vi.advanceTimersByTime(5000)
     expect(host.running).toBe(true)
     release()

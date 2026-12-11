@@ -2,16 +2,15 @@
 // is given, whether accuracy tracks playing strength, and specific checks on the labels that are
 // easiest to get wrong (Great, Brilliant, Miss, mates). Prints a Markdown report.
 //
-//   node --experimental-transform-types --no-warnings --import ./scripts/ts-hooks.mjs \
-//     scripts/label-audit.ts reviews.ndjson [more.ndjson ...] [--examples Great|Brilliant|Miss|SlowMate]
+//   bun scripts/label-audit.ts reviews.ndjson [more.ndjson ...] [--examples Great|Brilliant|Miss|SlowMate]
 import { readFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import {
   LABELS,
-  legalUci,
-  moveName,
   type Label,
+  legalUci,
   type MoveReview,
+  moveName,
   type Review,
 } from '../packages/core/src/index.ts'
 

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  AnalysisAborted,
-  PV_PLIES,
-  evaluatePositions,
-  parseGame,
   type AnalyseRequest,
+  AnalysisAborted,
   type Engine,
+  evaluatePositions,
+  PV_PLIES,
+  parseGame,
 } from '../src'
 
 const settings = { depth: 5, nodes: 100, hashMb: 1, engine: 'fake' }

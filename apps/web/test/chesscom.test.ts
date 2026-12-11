@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ChessComError, fetchMonth, listMonths } from '../src/services/chesscom'
+import { ChessComError, fetchMonth, listMonths } from '../src/import/chesscom'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const game = (over: Record<string, unknown> = {}) => ({

@@ -3,15 +3,15 @@ import {
   explainMove,
   findMotif,
   inPawnSquare,
+  type Motif,
+  type MoveFacts,
   oppositionIn,
   outcome,
   replay,
-  type Motif,
-  type MoveFacts,
 } from '../src'
-import { isBackRankMate } from '../src/tactics/explain'
-import { trapped } from '../src/tactics/motifs'
-import { Board, staticExchange } from '../src/tactics/board'
+import { Board, staticExchange } from '../src/explain/board'
+import { isBackRankMate } from '../src/explain/explain'
+import { trapped } from '../src/explain/motifs'
 
 /**
  * Positions from the Lichess puzzle database (CC0), each checked by hand. A puzzle's first move is

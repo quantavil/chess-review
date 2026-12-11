@@ -1,301 +1,60 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { clickSquare, LEGAL, openReview, setUp } from './support'
 
-const OPERA = `[White "Morphy"]
-[Black "Duke of Brunswick"]
-[Result "1-0"]
+test('an import link opens a review that starts from where the game turned', async ({ page }) => {
+  const problems = await setUp(page)
+  await openReview(page, 'Black')
 
-1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5 10.Nxb5 cxb5 11.Bxb5+ Nbd7 12.O-O-O Rd8 13.Rxd7 Rxd7 14.Rd1 Qe6 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8# 1-0`
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1)
+  await expect(page).toHaveURL(/#\/review\/[0-9a-f]{16}\?u=Black$/)
+  const turns = page.getByRole('group', { name: 'Turning points' })
+  await turns.getByRole('button', { name: /Bxd1/ }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('5… Bxd1')
+  await expect(page.getByText('· you')).toHaveCount(1)
+  expect(problems).toEqual([])
+})
 
-// Légal's mate: 5…Bxd1?? allows mate in two.
-const LEGAL = `[White "Legal"]
-[Black "Saint Brie"]
-[Result "1-0"]
+test('the plain pgn= link works too', async ({ page }) => {
+  const problems = await setUp(page)
+  await page.goto(`/#/import?pgn=${encodeURIComponent(LEGAL)}`)
+  await expect(page.getByRole('group', { name: 'Turning points' })).toBeVisible()
+  expect(problems).toEqual([])
+})
 
-1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0`
+test('a broken link says so', async ({ page }) => {
+  await setUp(page)
+  await page.goto('/#/import?z=not-a-token')
+  await expect(page.getByRole('alert')).toContainText('can’t be opened')
+})
 
-/** Fails a test on any console error or Content-Security-Policy violation. */
-function watchForProblems(page: Page) {
-  const problems: string[] = []
-  page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`))
-  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
-  void page.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', (e) =>
-      console.error(`CSP ${e.violatedDirective} blocked ${e.blockedURI}`),
-    )
-  })
-  return problems
-}
+test('the keyboard steps through the game, and a better move can be tried on the board', async ({ page }) => {
+  const problems = await setUp(page)
+  await openReview(page)
+  const heading = page.getByRole('heading', { level: 1 })
 
-const json = (route: Route, body: unknown, status = 200) =>
-  route.fulfill({
-    status,
-    contentType: 'application/json',
-    headers: { 'access-control-allow-origin': '*' },
-    body: JSON.stringify(body),
-  })
-
-async function mockChessCom(page: Page) {
-  await page.route('https://api.chess.com/**', (route) => {
-    const url = route.request().url()
-    if (url.includes('/nobody-here/')) return json(route, { code: 0, message: 'not found' }, 404)
-    if (url.endsWith('/games/archives'))
-      return json(route, { archives: ['https://api.chess.com/pub/player/morphy/games/2026/09'] })
-    return json(route, {
-      games: [
-        {
-          url: 'https://www.chess.com/game/live/1',
-          pgn: OPERA,
-          rules: 'chess',
-          time_class: 'rapid',
-          time_control: '600',
-          end_time: 1_790_000_000,
-          white: { username: 'Morphy', rating: 2500, result: 'win' },
-          black: { username: 'Duke', rating: 1200, result: 'resigned' },
-        },
-      ],
-    })
-  })
-}
-
-const engineRequests = (page: Page) => {
-  const seen: string[] = []
-  page.on('request', (r) => r.url().includes('/engine/') && seen.push(r.url()))
-  return seen
-}
-
-test('reviews a pasted PGN entirely in the browser, under the production CSP', async ({ page }) => {
-  const problems = watchForProblems(page)
-  await page.goto('/')
-  await page.getByText('Paste a PGN instead').click()
-  await page.getByLabel('PGN').fill(OPERA)
-  await page.getByRole('button', { name: 'Review PGN' }).click()
-
-  await expect(page.locator('.review')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Morphy vs Duke of Brunswick')
-  await expect(page.locator('.title p')).toContainText('C41')
-
-  const [white, black] = (await page.locator('.acc-num').allTextContents()).map(Number)
-  expect(white).toBeGreaterThan(95) // Morphy played an almost perfect game
-  expect(black).toBeLessThan(90)
-
-  // Stepping to the queen sacrifice (16.Qb8+) shows it as the best move.
   await page.keyboard.press('End')
-  await page.getByRole('tab', { name: 'Report' }).click()
-  await expect(page.getByText('Move quality')).toBeVisible()
-  await expect(page.locator('.rtable').first().locator('tbody tr')).toHaveCount(10)
-
-  expect(problems).toEqual([])
-})
-
-test('explains a blunder with the tactic behind it, the best line, and the squares on the board', async ({
-  page,
-}) => {
-  const problems = watchForProblems(page)
-  await page.goto('/')
-  await page.getByText('Paste a PGN instead').click()
-  await page.getByLabel('PGN').fill(LEGAL)
-  await page.getByRole('button', { name: 'Review PGN' }).click()
-  await expect(page.locator('.review')).toBeVisible()
-
-  // 5…Bxd1?? takes the queen and walks into Légal's mate.
-  await page.getByRole('button', { name: /^Bxd1/ }).click()
-  const comment = page.locator('.comment')
-  await expect(comment).toContainText('Blunder. Allows a forced mate in 2, starting with Bxf7+.')
-  await expect(comment.locator('.bestline')).toContainText('5… dxe5')
-  // The mating move is drawn on the position it starts from, with the squares involved ringed.
-  await expect(page.locator('[data-ring]')).not.toHaveCount(0)
-
-  // Deep-linking with ?ply=<n> opens directly on that move, and invalid/out-of-range values clamp safely.
-  const reviewHash = await page.evaluate(() => location.hash.split('?')[0]!)
-  await page.goto(`/${reviewHash}?ply=10`)
-  await expect(comment).toContainText('Blunder. Allows a forced mate in 2, starting with Bxf7+.')
-  await page.goto(`/${reviewHash}?ply=999`)
-  await expect(comment).toContainText('Nd5#')
-  await page.goto(`/${reviewHash}?ply=nope`)
-  await expect(comment.locator('h2')).toHaveText('Start of the game')
-
-  expect(problems).toEqual([])
-})
-
-test('explores a line and free moves with a live engine, apart from the review', async ({ page }) => {
-  const problems = watchForProblems(page)
-  await page.goto('/')
-  await page.getByText('Paste a PGN instead').click()
-  await page.getByLabel('PGN').fill(LEGAL)
-  await page.getByRole('button', { name: 'Review PGN' }).click()
-  await expect(page.locator('.review')).toBeVisible()
-
-  // Step through the mate the blunder allowed.
-  await page.getByRole('button', { name: /^Bxd1/ }).click()
-  await page.getByRole('button', { name: 'Step through it' }).click()
-  await expect(page.getByRole('heading', { name: 'Exploring' })).toBeVisible()
-  const mine = page.getByRole('list', { name: 'Your moves' })
-  await expect(mine).toContainText('6. Bxf7+')
-  await expect(mine.locator('[aria-current="true"]')).toHaveText('6. Bxf7+')
-  await page.keyboard.press('ArrowRight')
-  await expect(mine.locator('[aria-current="true"]')).toHaveText('Ke7')
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('heading', { name: 'Exploring' })).toHaveCount(0)
-
-  // From the start position, click a pawn and its square: the engine evaluates the new position.
+  await expect(heading).toContainText('7. Nd5#')
+  await page.keyboard.press('ArrowLeft')
+  await expect(heading).toContainText('6… Ke7')
   await page.keyboard.press('Home')
-  await page.locator('[data-square="d2"]').click()
-  await page.locator('[data-square="d4"]').click()
-  await expect(mine).toHaveText('1. d4')
-  await expect(page.locator('.explore-eval b')).not.toHaveText('Thinking…')
-  await expect(page.locator('.explore-eval b')).toHaveText(/^[+−]\d+\.\d$/)
 
-  // Leaving puts the game back exactly as it was.
+  await page.getByRole('group', { name: 'Turning points' }).getByRole('button', { name: /Bxd1/ }).click()
+  await page.getByRole('button', { name: 'Try it yourself' }).click()
+  await expect(heading).toHaveText('Your turn')
+  await clickSquare(page, 'd6')
+  await clickSquare(page, 'e5')
+  await expect(heading).toHaveText(/That’s the engine’s move|Your line/)
+  await expect(page.getByText(/Evaluation [+−M]/)).toBeVisible()
   await page.getByRole('button', { name: 'Back to the game' }).click()
-  await expect(page.locator('.comment h2')).toHaveText('Start of the game')
+  await expect(heading).toContainText('5… Bxd1')
   expect(problems).toEqual([])
 })
 
-test('lists games from chess.com, then reopens a stored review without running the engine again', async ({
-  page,
-}) => {
-  const problems = watchForProblems(page)
-  await mockChessCom(page)
-  const engine = engineRequests(page)
-
-  await page.goto('/')
-  await page.getByLabel('chess.com username').fill('morphy')
-  await page.getByRole('button', { name: 'Load games' }).click()
-  const row = page.locator('.gamerow').first()
-  await expect(row).toContainText('Duke')
-  await expect(row).toContainText('Won')
-  await expect(row.locator('.g-action')).toHaveText('Review')
-
-  await row.click()
-  await expect(page.locator('.review')).toBeVisible()
-  expect(engine.length).toBeGreaterThan(0)
-
-  // Back to the list: the game is now marked as reviewed, with the player's accuracy.
-  await page.getByRole('link', { name: 'Games' }).click()
-  await expect(page.locator('.gamerow').first().locator('.g-action')).toHaveText('Open')
-  await expect(page.locator('.gamerow').first().locator('.g-acc')).toContainText('%')
-
-  // The review survives a reload and opens instantly: it is read from IndexedDB, not recomputed.
-  const before = engine.length
-  await page.locator('.gamerow').first().click()
-  await expect(page.locator('.review')).toBeVisible()
+test('a review is still there after a reload', async ({ page }) => {
+  await setUp(page)
+  await openReview(page)
   await page.reload()
-  await expect(page.locator('.review')).toBeVisible()
-  expect(engine.length).toBe(before)
-
-  expect(problems).toEqual([])
-})
-
-test('says what went wrong for a PGN it cannot read', async ({ page }) => {
-  await page.goto('/')
-  await page.getByText('Paste a PGN instead').click()
-  await page.getByLabel('PGN').fill('1. e4 e5 2. Nf3 Nc6 3. Rxd8 *')
-  await page.getByRole('button', { name: 'Review PGN' }).click()
-  await expect(page.getByRole('alert')).toContainText('couldn’t be read')
-  await expect(page.locator('.review')).toHaveCount(0)
-})
-
-test('says what went wrong for an unknown chess.com user', async ({ page }) => {
-  await mockChessCom(page)
-  await page.goto('/')
-  await page.getByLabel('chess.com username').fill('nobody-here')
-  await page.getByRole('button', { name: 'Load games' }).click()
-  await expect(page.getByRole('alert')).toContainText('no player named')
-})
-
-test('a review link opened where it was never made explains itself', async ({ page }) => {
-  await page.goto('/#/review/0123456789abcdef')
-  await expect(page.getByRole('alert')).toContainText('isn’t on this device')
-})
-
-test('pressing Load again fetches the latest games for the same username', async ({ page }) => {
-  const game = (pgn: string, endTime: number) => ({
-    url: `https://www.chess.com/game/live/${endTime}`,
-    pgn,
-    rules: 'chess',
-    time_class: 'rapid',
-    time_control: '600',
-    end_time: endTime,
-    white: { username: 'Morphy', rating: 2500, result: 'win' },
-    black: { username: 'Duke', rating: 1200, result: 'resigned' },
-  })
-  let games = [game(OPERA, 1_790_000_000)]
-  let requests = 0
-  await page.route('https://api.chess.com/**', (route) => {
-    requests++
-    if (route.request().url().endsWith('/games/archives'))
-      return json(route, { archives: ['https://api.chess.com/pub/player/morphy/games/2026/09'] })
-    return json(route, { games })
-  })
-
-  await page.goto('/')
-  await page.getByLabel('chess.com username').fill('morphy')
-  await page.getByRole('button', { name: 'Load games' }).click()
-  await expect(page.locator('.gamerow')).toHaveCount(1)
-
-  // A game is played after the list was loaded; pressing Load again must pick it up without a page reload.
-  games = [game('1. d4 d5 *', 1_790_000_500), ...games]
-  const before = requests
-  await page.getByRole('button', { name: 'Load games' }).click()
-  await expect(page.locator('.gamerow')).toHaveCount(2)
-  expect(requests).toBeGreaterThan(before)
-})
-
-test('filters the game list by result and by whether it is reviewed', async ({ page }) => {
-  const game = (result: string, endTime: number) => ({
-    url: `https://www.chess.com/game/live/${endTime}`,
-    pgn: `[White "Morphy"]\n[Black "Duke"]\n[Result "${result}"]\n\n1. e4 e5 ${result}`,
-    rules: 'chess',
-    time_class: 'rapid',
-    time_control: '600',
-    end_time: endTime,
-    white: { username: 'Morphy', rating: 2500, result: result === '1-0' ? 'win' : 'resigned' },
-    black: { username: 'Duke', rating: 1200, result: result === '1-0' ? 'resigned' : 'win' },
-  })
-  const games = [game('1-0', 1_790_000_500), game('0-1', 1_790_000_000)]
-  await page.route('https://api.chess.com/**', (route) =>
-    route.request().url().endsWith('/games/archives')
-      ? json(route, { archives: ['https://api.chess.com/pub/player/morphy/games/2026/09'] })
-      : json(route, { games }),
-  )
-
-  await page.goto('/')
-  await page.getByLabel('chess.com username').fill('morphy')
-  await page.getByRole('button', { name: 'Load games' }).click()
-  await expect(page.locator('.gamerow')).toHaveCount(2)
-  await expect(page.getByText('morphy on chess.com · 2 games · 0 reviewed')).toBeVisible()
-
-  const filter = (name: RegExp) =>
-    page.getByRole('group', { name: 'Filter games' }).getByRole('button', { name })
-  await filter(/^Wins/).click()
-  await expect(page.locator('.gamerow')).toHaveCount(1)
-  await expect(page.locator('.gamerow')).toContainText('Won')
-  await expect(filter(/^Wins/)).toHaveAttribute('aria-pressed', 'true')
-
-  await filter(/^Losses/).click()
-  await expect(page.locator('.gamerow')).toHaveCount(1)
-  await expect(page.locator('.gamerow')).toContainText('Lost')
-
-  await filter(/^Reviewed/).click()
-  await expect(page.locator('.gamerow')).toHaveCount(0)
-  await expect(page.getByText('No games match this filter.')).toBeVisible()
-
-  await filter(/^Not reviewed/).click()
-  await expect(page.locator('.gamerow')).toHaveCount(2)
-  await filter(/^All/).click()
-  await expect(page.locator('.gamerow')).toHaveCount(2)
-})
-
-test('recovers cleanly with a reload prompt when a lazy route chunk fails to load', async ({ page }) => {
-  await page.goto('/')
-  await expect(page.getByLabel('chess.com username')).toBeVisible()
-
-  await page.route('**/assets/Review-*.js', (route) => route.abort('failed'))
-  await page.goto('/#/review/0123456789abcdef')
-  await expect(page.getByRole('alert')).toContainText('Could not load this page.')
-  await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible()
-
-  // Navigating back to games clears the route error boundary.
-  await page.getByRole('link', { name: 'Back to your games' }).click()
-  await expect(page.getByLabel('chess.com username')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Turning points' })).toBeVisible()
+  await page.goto('/#/')
+  await expect(page.getByRole('button', { name: /Legal – Saint Brie/ })).toBeVisible()
 })
