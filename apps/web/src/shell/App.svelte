@@ -1,6 +1,7 @@
 <script lang="ts">
   import GamesScreen from '../games/GamesScreen.svelte'
   import ImportScreen from '../import/ImportScreen.svelte'
+  import PlayScreen from '../play/PlayScreen.svelte'
   import PuzzleScreen from '../puzzles/PuzzleScreen.svelte'
   import ReviewScreen from '../review/ReviewScreen.svelte'
   import { router } from './router.svelte'
@@ -22,6 +23,7 @@
     {#if lastReview}
       <a href={lastReview} aria-current={route.name === 'review' ? 'page' : undefined}>Review</a>
     {/if}
+    <a href="#/play" aria-current={route.name === 'play' ? 'page' : undefined}>Play</a>
     <a href="#/puzzles" aria-current={route.name === 'puzzles' ? 'page' : undefined}>Puzzles</a>
   </nav>
   <Settings />
@@ -32,6 +34,8 @@
     {#key route.id}
       <ReviewScreen id={route.id} me={route.me} ply={route.ply} />
     {/key}
+  {:else if route.name === 'play'}
+    <PlayScreen />
   {:else if route.name === 'puzzles'}
     <PuzzleScreen />
   {:else if route.name === 'import'}
@@ -78,15 +82,15 @@
   }
   @media (max-width: 800px) {
     header {
-      gap: 16px;
-      padding: 0 12px;
-      font-size: 12px;
+      gap: 10px;
+      padding: 0 10px;
+      font-size: 11px;
     }
     nav {
-      gap: 16px;
+      gap: 10px;
     }
     .brand {
-      font-size: 19px;
+      font-size: 17px;
       margin-right: 0;
     }
   }

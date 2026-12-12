@@ -1,6 +1,7 @@
 <script lang="ts">
   import { isKeyMoment, type MoveReview, type Review } from '@chessreview/core'
   import { lineMoves } from '../board/explore'
+  import Badge from '../shell/Badge.svelte'
   import { evalText, MARKS } from '../shell/format'
 
   let {
@@ -41,7 +42,6 @@
     <span class="number">{row.number}</span>
     {#each [row.white, row.black] as m, i (i)}
       {#if m}
-        {@const mark = MARKS[m.label]}
         <button
           type="button"
           class="move"
@@ -49,7 +49,7 @@
           aria-current={m.ply === ply ? 'step' : undefined}
           onclick={() => onselect(m.ply)}
         >
-          <span style:color={m.ply === ply ? undefined : mark?.color}>{m.san}{mark?.glyph ?? ''}</span>
+          <span class="san">{m.san}<Badge label={m.label} /></span>
           <small>{evalText(review.evals[m.ply]!)}</small>
         </button>
       {:else}
@@ -108,6 +108,11 @@
   }
   .move:hover {
     background: var(--panel2);
+  }
+  .san {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
   }
   .move small {
     font-size: 12px;

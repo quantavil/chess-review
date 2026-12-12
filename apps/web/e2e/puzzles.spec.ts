@@ -1,10 +1,21 @@
 import { expect, type Page, test } from '@playwright/test'
 import { clickSquare, openReview, setUp, sidewaysOverflow } from './support'
 
+interface SeedProgress {
+  box: number
+  due: number
+  attempts: number
+  solved: number
+  lastAt: number | null
+}
+
 /** Writes a puzzle straight into storage, so the test does not depend on the engine finding one. */
-async function seedPuzzle(page: Page) {
+async function seedPuzzle(
+  page: Page,
+  seeded: SeedProgress = { box: 0, due: 0, attempts: 0, solved: 0, lastAt: null },
+) {
   await page.evaluate(
-    () =>
+    (progress) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('chess-review')
         open.onerror = () => reject(open.error)
@@ -25,6 +36,7 @@ async function seedPuzzle(page: Page) {
               solutionSan: 'e4',
               playedUci: 'a2a3',
               playedSan: 'a3',
+              label: 'Mistake',
               line: ['e2e4', 'e7e5'],
               loss: 30,
               winBefore: 80,
@@ -32,12 +44,13 @@ async function seedPuzzle(page: Page) {
               bestWin: 80,
               gap: 40,
             },
-            progress: { box: 0, due: 0, attempts: 0, solved: 0, lastAt: null },
+            progress,
           })
           tx.oncomplete = () => resolve()
           tx.onerror = () => reject(tx.error)
         }
       }),
+    seeded,
   )
 }
 
@@ -58,5 +71,27 @@ test('a mistake from your own game is asked as a puzzle', async ({ page }) => {
   await page.getByRole('button', { name: 'Check' }).click()
   await expect(heading).toHaveText('Correct')
   await expect(page.getByRole('link', { name: 'Open the game' })).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('a puzzle that is not due yet sits in the grid and can be trained early', async ({ page }) => {
+  const problems = await setUp(page)
+  await openReview(page, 'White')
+  await seedPuzzle(page, {
+    box: 1,
+    due: Date.now() + 24 * 60 * 60 * 1000,
+    attempts: 1,
+    solved: 1,
+    lastAt: Date.now(),
+  })
+  await page.goto('/#/puzzles')
+
+  await expect(page.getByRole('heading', { name: 'Puzzles' })).toBeVisible()
+  await expect(page.getByText('Nothing is due right now.')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Puzzle progress' }).getByText('coming back')).toBeVisible()
+  const tile = page.getByRole('button', { name: /Train puzzle from your game against Saint Brie/ })
+  await expect(tile).toBeVisible()
+  await tile.click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Find the best move for White')
   expect(problems).toEqual([])
 })

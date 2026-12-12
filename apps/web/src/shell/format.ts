@@ -15,12 +15,20 @@ export function formatClock(ms: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }
 
-/** The move marks Lichess uses, and the CSS colour of each. Labels without a mark are not listed. */
-export const MARKS: Partial<Record<Label, { glyph: string; color: string }>> = {
+/**
+ * The badge colour of every label, plus the text glyph Lichess uses where it has one.
+ * Labels without a Lichess glyph (Book, Best, Excellent, Good) carry an empty glyph: the
+ * Badge component shows them by shape and colour alone.
+ */
+export const MARKS: Record<Label, { glyph: string; color: string }> = {
   Brilliant: { glyph: '!!', color: 'var(--brilliant)' },
   Great: { glyph: '!', color: 'var(--great)' },
+  Book: { glyph: '', color: 'var(--book)' },
+  Best: { glyph: '', color: 'var(--best)' },
+  Excellent: { glyph: '', color: 'var(--excellent)' },
+  Good: { glyph: '', color: 'var(--goodmove)' },
   Inaccuracy: { glyph: '?!', color: 'var(--inaccuracy)' },
   Mistake: { glyph: '?', color: 'var(--mistake)' },
-  Miss: { glyph: '?', color: 'var(--mistake)' },
+  Miss: { glyph: '?', color: 'var(--miss)' },
   Blunder: { glyph: '??', color: 'var(--blunder)' },
 }

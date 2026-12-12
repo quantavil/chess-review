@@ -50,6 +50,27 @@ test('the keyboard steps through the game, and a better move can be tried on the
   expect(problems).toEqual([])
 })
 
+test('every move carries a classification badge, and saving is local only', async ({ page }) => {
+  await setUp(page)
+  await openReview(page)
+
+  // Légal's mate has 13 moves; each one gets exactly one badge in the move list.
+  // CSS locator, not role: the move list is hidden on phones, and getByRole skips hidden nodes.
+  const moves = page.locator('button.move')
+  await expect(moves).toHaveCount(13)
+  await expect(moves.locator('.badge')).toHaveCount(13)
+  const blunder = moves.filter({ hasText: 'Bxd1' }).locator('.badge')
+  await expect(blunder).toHaveCount(1)
+  await expect(blunder).toHaveAttribute('title', 'Blunder')
+
+  // The headline panel shows the current move's badge too.
+  await page.keyboard.press('End')
+  await expect(page.getByRole('heading', { level: 1 }).locator('.badge')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByText(/saved only on this device/)).toBeVisible()
+})
+
 test('a review is still there after a reload', async ({ page }) => {
   await setUp(page)
   await openReview(page)

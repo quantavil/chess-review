@@ -1,5 +1,6 @@
 <script lang="ts">
   import { moveName, type Review } from '@chessreview/core'
+  import { evalText } from '../shell/format'
   import { graphSummary } from './model'
 
   let {
@@ -15,6 +16,10 @@
     review.winSeries.map((v, i) => `${x(i).toFixed(1)},${(100 - v).toFixed(1)}`).join(' '),
   )
   const current = $derived(review.moves[ply - 1])
+  /** Cursor position as percentages, for the number that follows it along the curve. */
+  const nowX = $derived(Math.min(96, Math.max(4, (ply / Math.max(1, n)) * 100)))
+  const nowY = $derived(100 - (review.winSeries[ply] ?? 50))
+  const nowEval = $derived(review.evals[ply] ? evalText(review.evals[ply]) : '')
 </script>
 
 <div class="graph">
@@ -29,6 +34,13 @@
     {/each}
     <line class="cursor" x1={x(ply)} x2={x(ply)} y1="0" y2="100" />
   </svg>
+  <!-- White's win chance on the vertical axis, and the evaluation at the cursor. -->
+  <span class="axis a-top">100</span>
+  <span class="axis a-mid">50</span>
+  <span class="axis a-bot">0</span>
+  {#if nowEval}
+    <span class="now" style:left="{nowX}%" style:top="{nowY}%">{nowEval}</span>
+  {/if}
   <!-- A range input over the picture gives click, drag and keyboard seeking natively. -->
   <input
     type="range"
@@ -65,7 +77,38 @@
   .curve {
     fill: none;
     stroke: #d85000;
-    stroke-width: 1.5;
+    stroke-width: 2;
+  }
+  .axis {
+    position: absolute;
+    left: 6px;
+    font-size: 10px;
+    line-height: 1;
+    color: var(--dim);
+    pointer-events: none;
+  }
+  .a-top {
+    top: 5px;
+  }
+  .a-mid {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .a-bot {
+    bottom: 5px;
+  }
+  .now {
+    position: absolute;
+    transform: translate(-50%, -150%);
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--panel2);
+    color: var(--strong);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    pointer-events: none;
   }
   .mid {
     stroke: #707070;

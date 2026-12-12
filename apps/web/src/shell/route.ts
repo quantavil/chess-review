@@ -2,6 +2,7 @@ export type Route =
   | { name: 'games' }
   | { name: 'review'; id: string; me: string | null; ply: number }
   | { name: 'puzzles' }
+  | { name: 'play' }
   | { name: 'import' }
 
 /** Reads the hash route. Anything unknown is the games list, the app's front page. */
@@ -14,6 +15,7 @@ export function parseRoute(hash: string): Route {
     return { name: 'review', id, me: q.get('u'), ply: Number.isSafeInteger(ply) && ply > 0 ? ply : 0 }
   }
   if (head === 'puzzles') return { name: 'puzzles' }
+  if (head === 'play') return { name: 'play' }
   if (head === 'import') return { name: 'import' }
   return { name: 'games' }
 }

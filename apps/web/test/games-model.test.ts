@@ -41,6 +41,7 @@ describe('routes', () => {
   it('knows the import link and falls back to the games list', () => {
     expect(parseRoute('#/import?z=abc&u=White')).toEqual({ name: 'import' })
     expect(parseRoute('#/puzzles')).toEqual({ name: 'puzzles' })
+    expect(parseRoute('#/play')).toEqual({ name: 'play' })
     expect(parseRoute('#/review/')).toEqual({ name: 'games' })
     expect(parseRoute('#/insights')).toEqual({ name: 'games' })
     expect(parseRoute('')).toEqual({ name: 'games' })

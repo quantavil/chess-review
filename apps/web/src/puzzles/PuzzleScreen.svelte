@@ -3,10 +3,12 @@
   import { onMount, untrack } from 'svelte'
   import Board from '../board/Board.svelte'
   import { lineMoves } from '../board/explore'
+  import MiniBoard from '../board/MiniBoard.svelte'
   import { moveFromText } from '../board/move-text'
   import { arrow } from '../board/shapes'
   import { puzzleService, reviewService } from '../data'
   import type { SyncProgress } from '../data/puzzles'
+  import Badge from '../shell/Badge.svelte'
   import { prefs } from '../shell/prefs.svelte'
   import { reviewHash } from '../shell/route'
   import { defaultPlayer } from './model'
@@ -84,6 +86,26 @@
   const after = $derived(puzzle ? (replay(puzzle.fen, [puzzle.solution]).at(-1)?.after ?? puzzle.fen) : '')
   const fromGame = $derived(records?.filter((r) => r.puzzle && r.gameId === current?.gameId) ?? [])
   const waiting = $derived(records ? queue(records, Date.now()).waiting.length : 0)
+  /** The hub shown when nothing is due: how many puzzles exist, and the ones coming back. */
+  const hubQueue = $derived(records ? queue(records, Date.now()) : null)
+  const upcoming = $derived(hubQueue?.waiting ?? [])
+  const available = $derived((hubQueue?.due.length ?? 0) + (hubQueue?.fresh.length ?? 0))
+  const totalPuzzles = $derived(records?.filter((r) => r.puzzle).length ?? 0)
+  const solvedTotal = $derived(records?.reduce((sum, r) => sum + r.progress.solved, 0) ?? 0)
+
+  const dueText = (due: number) =>
+    new Date(due).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+
+  /** Train a puzzle before it is due; the answer still counts towards its schedule. */
+  function practiceEarly(id: string) {
+    currentId = id
+    status = 'asking'
+    hint = false
+    wrong = null
+    typed = ''
+    unclear = false
+    recorded = false
+  }
   const colour = $derived(puzzle?.color === 'b' ? 'Black' : 'White')
   const shapes = $derived.by(() => {
     if (!puzzle) return []
@@ -237,7 +259,7 @@
       </div>
     </aside>
   </div>
-{:else}
+{:else if failed || players?.length === 0 || (progress && progress.done < progress.total) || records === null}
   <div class="panel notice">
     <h1>Puzzles</h1>
     {#if failed}
@@ -247,19 +269,8 @@
       <a class="btn primary" href="#/">Go to your games</a>
     {:else if progress && progress.done < progress.total}
       <p role="status">Looking through your mistakes: {progress.done} of {progress.total}.</p>
-    {:else if records === null}
-      <p role="status">Reading your reviews…</p>
     {:else}
-      <p>
-        {#if waiting > 0}
-          Nothing is due. {waiting} {waiting === 1 ? 'puzzle comes' : 'puzzles come'} back later.
-        {:else if records.some((r) => r.puzzle)}
-          That is all of them for now.
-        {:else}
-          No clear puzzles yet. A mistake becomes one when a single move was much better than the rest.
-        {/if}
-      </p>
-      <a class="btn" href="#/">Go to your games</a>
+      <p role="status">Reading your reviews…</p>
     {/if}
     {#if players && players.length > 1}
       <label class="who">
@@ -270,6 +281,62 @@
           {/each}
         </select>
       </label>
+    {/if}
+  </div>
+{:else}
+  <div class="hub">
+    <div class="panel notice hub-head">
+      <h1>Puzzles</h1>
+      <p>
+        {#if waiting > 0}
+          Nothing is due right now. {waiting} {waiting === 1 ? 'puzzle comes' : 'puzzles come'} back later —
+          or train one early below.
+        {:else if records.some((r) => r.puzzle)}
+          That is all of them for now.
+        {:else}
+          No clear puzzles yet. A mistake becomes one when a single move was much better than the rest.
+        {/if}
+      </p>
+      <div class="stats" role="group" aria-label="Puzzle progress">
+        <span><strong>{available}</strong>due now</span>
+        <span><strong>{upcoming.length}</strong>coming back</span>
+        <span><strong>{totalPuzzles}</strong>from your games</span>
+        <span><strong>{solvedTotal}</strong>times solved</span>
+      </div>
+      {#if players && players.length > 1}
+        <label class="who">
+          Player
+          <select class="field" value={player} onchange={(e) => (chosen = e.currentTarget.value)}>
+            {#each players as p (p.name)}
+              <option value={p.name}>{p.name}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
+      <a class="btn" href="#/">Go to your games</a>
+    </div>
+
+    {#if upcoming.length}
+      <h2>Coming back</h2>
+      <p class="hint">Your mistakes, on a schedule. Tap one to train it now instead of waiting.</p>
+      <div class="tiles">
+        {#each upcoming as r (r.id)}
+          {@const p = r.puzzle}
+          <button
+            type="button"
+            class="panel tile"
+            onclick={() => practiceEarly(r.id)}
+            aria-label={`Train puzzle from your game against ${r.opponent}, move ${Math.floor(p.moveIndex / 2) + 1}, due ${dueText(r.progress.due)}`}
+          >
+            <MiniBoard fen={p.fen} flipped={p.color === 'b'} />
+            <Badge label={p.label} size={20} />
+            <span class="tile-meta">
+              <strong>vs {r.opponent}</strong>
+              <small>Move {Math.floor(p.moveIndex / 2) + 1} · back {dueText(r.progress.due)}</small>
+            </span>
+          </button>
+        {/each}
+      </div>
     {/if}
   </div>
 {/if}
@@ -328,6 +395,75 @@
   .who {
     display: block;
     margin-top: 16px;
+  }
+  .hub {
+    max-width: 980px;
+    margin: 24px auto;
+    padding: 0 16px 32px;
+  }
+  .hub .notice {
+    max-width: none;
+    margin: 0;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 18px 0 20px;
+    color: var(--dim);
+    font-size: 12px;
+  }
+  .stats strong {
+    display: block;
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--strong);
+  }
+  .hub h2 {
+    margin: 24px 0 4px;
+    font-size: 17px;
+    color: var(--strong);
+  }
+  .hint {
+    color: var(--dim);
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border: 0;
+    color: var(--strong);
+    text-align: left;
+    cursor: pointer;
+  }
+  .tile:hover {
+    background: var(--panel2);
+  }
+  .tile :global(.badge) {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+  }
+  .tile-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .tile-meta small {
+    color: var(--dim);
+  }
+  @media (max-width: 800px) {
+    .stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
   @media (max-width: 800px) {
     .puzzle {

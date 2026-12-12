@@ -16,6 +16,12 @@
   --blunder: light-dark(#c22728, #f87171);
   --brilliant: light-dark(#0f766e, #1baca6);
   --great: light-dark(#2f5fa8, #7ba6e0);
+  --best: light-dark(#4e7d1e, #6da344);
+  --excellent: light-dark(#6f9c3f, #5d8a34);
+  --goodmove: light-dark(#a9c68a, #6d8f52);
+  --goodmove-fg: light-dark(#2f4d14, #fff);
+  --book: light-dark(#8a5a33, #a26a3d);
+  --miss: light-dark(#c65a1e, #cf6420);
   --good: light-dark(#3f6b16, #7fb342);
   --header: 60px;
 }

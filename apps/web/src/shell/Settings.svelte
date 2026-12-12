@@ -57,6 +57,10 @@
     {/each}
     <p>Deeper analysis is slower. Applies to games reviewed from now on.</p>
   </fieldset>
+  <p>
+    Reviews and puzzles are saved only on this device, in this browser's IndexedDB storage — never uploaded or
+    synced. Clearing this site's data deletes them.
+  </p>
   <button type="button" class="btn" onclick={erase}>Delete saved data</button>
 </div>
 

@@ -15,7 +15,8 @@
   import { arrow, tacticShapes } from '../board/shapes'
   import { liveAnalysis } from '../data'
   import type { LiveEval } from '../data/live'
-  import { evalText, formatClock, MARKS } from '../shell/format'
+  import Badge from '../shell/Badge.svelte'
+  import { evalText, formatClock } from '../shell/format'
   import Icon from '../shell/Icon.svelte'
   import { prefs, setPrefs } from '../shell/prefs.svelte'
   import Graph from './Graph.svelte'
@@ -147,6 +148,9 @@
     style:--white="{whiteShare}%"
   >
     <div></div>
+    {#if shownEval}
+      <span class="gauge-num">{evalText(shownEval)}</span>
+    {/if}
   </div>
 
   <div class="boardcell">
@@ -175,10 +179,10 @@
       {#each points as t (t.ply)}
         <button type="button" aria-pressed={ply === t.ply} onclick={() => goto(t.ply)}>
           <strong
-            >{t.move.number}{t.move.color === 'w' ? '.' : '…'}{t.move.san}<span
-              style:color={MARKS[t.move.label]?.color}
-              >{MARKS[t.move.label]?.glyph}</span
-            ></strong
+            >{t.move.number}{t.move.color === 'w' ? '.' : '…'}{t.move.san}<Badge
+              label={t.move.label}
+              size={19}
+            /></strong
           >
           {t.note}
         </button>
@@ -243,7 +247,7 @@
           </button>
         {/if}
       {:else}
-        <h1>{headline(move, me)}</h1>
+        <h1><Badge label={move.label} size={26} />{headline(move, me)}</h1>
         <p>{commentary(move, me, review.opening, tactic)}</p>
         {#if better}
           <button type="button" class="btn primary" onclick={tryYourself}>Try it yourself</button>
@@ -282,6 +286,7 @@
     padding: 8px 8px 12px;
   }
   .gauge {
+    position: relative;
     grid-area: 1 / 1;
     display: flex;
     flex-direction: column;
@@ -290,6 +295,21 @@
     background: #403d39;
     outline: 1px solid var(--line);
     border-radius: 2px;
+  }
+  .gauge-num {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%) rotate(180deg);
+    writing-mode: vertical-rl;
+    padding: 4px 2px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--panel);
+    color: var(--strong);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
   }
   .gauge.flipped {
     justify-content: flex-start;
@@ -364,7 +384,10 @@
     background: var(--panel2);
   }
   .turns strong {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     font-size: 16px;
     color: var(--strong);
   }
@@ -375,6 +398,9 @@
     padding: 14px 16px;
   }
   h1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin-bottom: 4px;
     font-size: 19px;
     color: var(--strong);
@@ -447,6 +473,9 @@
     .gauge div {
       width: var(--white);
       height: 100%;
+    }
+    .gauge-num {
+      display: none;
     }
     .player.bottom {
       order: 4;

@@ -6,6 +6,7 @@
   import type { Summary } from '../data/db'
   import { fetchMonth, listMonths, type RemoteGame } from '../import/chesscom'
   import { fetchLichessGames } from '../import/lichess'
+  import Badge from '../shell/Badge.svelte'
   import { MARKS } from '../shell/format'
   import { prefs, type Source, setPrefs } from '../shell/prefs.svelte'
   import { reviewHash } from '../shell/route'
@@ -305,8 +306,8 @@
               <span class="number"><strong>{accuracyText(row.summary.accuracy, side)}</strong>accuracy</span>
               <span class="number">
                 {#if slip}
-                  <strong style:color={MARKS[slip.label]?.color}
-                    >{moveName(slip)}{MARKS[slip.label]?.glyph}</strong
+                  <strong class="slip" style:color={MARKS[slip.label].color}
+                    ><Badge label={slip.label} />{moveName(slip)}</strong
                   >
                   {side ? 'your biggest slip' : 'biggest slip'}
                 {:else}
@@ -431,6 +432,11 @@
     font-size: 20px;
     font-weight: 400;
     color: var(--strong);
+  }
+  .number strong.slip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .empty {
     padding: 24px 0;
