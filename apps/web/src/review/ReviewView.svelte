@@ -40,6 +40,8 @@
   let liveFailed = $state(false)
 
   const move = $derived(ply > 0 ? review.moves[ply - 1]! : null)
+  /** The classification badge sits on the piece that just moved; sidelines have no badge. */
+  const boardBadge = $derived(!line && move ? { label: move.label, square: move.uci.slice(2, 4) } : null)
   const tactic = $derived(ply > 0 ? explainReviewMove(review, ply - 1) : null)
   const fen = $derived(line ? fenOf(line) : review.fens[ply]!)
   const lastMove = $derived(
@@ -154,7 +156,7 @@
   </div>
 
   <div class="boardcell">
-    <Board {fen} {flipped} {lastMove} {check} {shapes} onmove={tryMove} />
+    <Board {fen} {flipped} {lastMove} {check} {shapes} badge={boardBadge} onmove={tryMove} />
   </div>
 
   <div class="graphcell">

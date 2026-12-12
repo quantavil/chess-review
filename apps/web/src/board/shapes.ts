@@ -2,6 +2,28 @@ import { type Explanation, positionKey, replay } from '@chessreview/core'
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import type { Key } from '@lichess-org/chessground/types'
 
+/** Top-left corner of a square, in percent of the board size, for the given orientation. */
+export function squareOrigin(square: string, flipped: boolean): { x: number; y: number } {
+  const file = square.charCodeAt(0) - 97
+  const rank = 8 - Number(square[1])
+  return {
+    x: (flipped ? 7 - file : file) * 12.5,
+    y: (flipped ? 7 - rank : rank) * 12.5,
+  }
+}
+
+/** Width of the classification badge pinned to a square, in percent of the board size. */
+export const BOARD_BADGE_SIZE = 5.2
+
+/**
+ * Top-left corner of the badge for the move that landed on `square`, in percent: inside the
+ * square's top-right corner (Chess.com pins its classification badge there, on the piece).
+ */
+export function boardBadgeOrigin(square: string, flipped: boolean): { left: number; top: number } {
+  const { x, y } = squareOrigin(square, flipped)
+  return { left: x + 12.5 - BOARD_BADGE_SIZE - 0.5, top: y + 0.5 }
+}
+
 export const arrow = (uci: string, brush: 'green' | 'red' | 'blue'): DrawShape => ({
   orig: uci.slice(0, 2) as Key,
   dest: uci.slice(2, 4) as Key,

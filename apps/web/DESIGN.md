@@ -108,7 +108,8 @@ Small radii: 2–3px on marks and move chips, 4px on controls, 5px on panels. Bo
 ## Components
 
 - Board: chessground with its brown board and cburnett pieces. Red arrow: the move played. Green
-  arrow: the engine's move.
+  arrow: the engine's move. The current move's classification badge is pinned to the top-right
+  corner of the square its piece landed on, Chess.com-style.
 - Turning-point tabs: move and mark on top, what it meant underneath; the selected one has a blue
   underline.
 - Graph: White's share of the win chance around the midline, turning points as red dots.

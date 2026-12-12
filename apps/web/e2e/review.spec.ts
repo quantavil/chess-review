@@ -67,6 +67,20 @@ test('every move carries a classification badge, and saving is local only', asyn
   await page.keyboard.press('End')
   await expect(page.getByRole('heading', { level: 1 }).locator('.badge')).toHaveCount(1)
 
+  // And the badge is pinned on the board, on the piece that just moved (Bxd1 lands on d1).
+  await page.getByRole('group', { name: 'Turning points' }).getByRole('button', { name: /Bxd1/ }).click()
+  const onBoard = page.locator('.board-badge .badge')
+  await expect(onBoard).toBeVisible()
+  await expect(onBoard).toHaveAttribute('title', 'Blunder')
+  const board = await page.locator('.board').boundingBox()
+  const badgeBox = await page.locator('.board-badge').boundingBox()
+  if (!board || !badgeBox) throw new Error('board or badge has no box')
+  // Inside the destination square (d1: 4th file of 8, bottom rank), near its top-right corner.
+  expect(badgeBox.x).toBeGreaterThan(board.x + board.width * 0.375)
+  expect(badgeBox.x + badgeBox.width).toBeLessThan(board.x + board.width * 0.5)
+  expect(badgeBox.y).toBeGreaterThan(board.y + board.height * 0.875)
+  expect(badgeBox.y + badgeBox.height).toBeLessThan(board.y + board.height)
+
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.getByText(/saved only on this device/)).toBeVisible()
 })

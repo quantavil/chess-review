@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { legalUci } from '@chessreview/core'
+  import { type Label, legalUci } from '@chessreview/core'
   import { Chessground } from '@lichess-org/chessground'
   import type { Api } from '@lichess-org/chessground/api'
   import type { Config } from '@lichess-org/chessground/config'
   import type { DrawShape } from '@lichess-org/chessground/draw'
   import type { Key } from '@lichess-org/chessground/types'
   import { onMount, tick } from 'svelte'
+  import Badge from '../shell/Badge.svelte'
   import { describePosition } from './describe'
+  import { BOARD_BADGE_SIZE, boardBadgeOrigin } from './shapes'
 
   let {
     fen,
@@ -15,6 +17,7 @@
     check = false,
     shapes = [],
     movable = true,
+    badge = null,
     onmove,
   }: {
     fen: string
@@ -24,8 +27,12 @@
     check?: boolean
     shapes?: DrawShape[]
     movable?: boolean
+    /** Classification of the move that led here, shown on the piece it moved. */
+    badge?: { label: Label; square: string } | null
     onmove?: (from: string, to: string) => void
   } = $props()
+
+  const badgeAt = $derived(badge ? boardBadgeOrigin(badge.square, flipped) : null)
 
   let el: HTMLDivElement
   let api: Api | undefined
@@ -88,13 +95,42 @@
 
 <div class="board" role="group" aria-label={`Board. ${describePosition(fen)}`}>
   <div bind:this={el} class="ground"></div>
+  {#if badge && badgeAt}
+    <!-- On the piece that just moved, as Chess.com pins it. Decorative: the headline names the label. -->
+    <div
+      class="board-badge"
+      aria-hidden="true"
+      style:left="{badgeAt.left}%"
+      style:top="{badgeAt.top}%"
+      style:width="{BOARD_BADGE_SIZE}%"
+    >
+      <Badge label={badge.label} />
+    </div>
+  {/if}
 </div>
 
 <style>
   .board {
+    position: relative;
     width: 100%;
     aspect-ratio: 1;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+  .board-badge {
+    position: absolute;
+    z-index: 9;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    line-height: 0;
+    pointer-events: none;
+  }
+  .board-badge :global(.badge),
+  .board-badge :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
   .ground {
     width: 100%;
