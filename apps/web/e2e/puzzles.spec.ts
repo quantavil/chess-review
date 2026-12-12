@@ -87,6 +87,16 @@ test('a puzzle that is not due yet sits in the grid and can be trained early', a
   await page.goto('/#/puzzles')
 
   await expect(page.getByRole('heading', { name: 'Puzzles' })).toBeVisible()
+
+  // The player choice is a segmented control (no dropdown) and it is remembered.
+  const pick = page.getByRole('group', { name: 'Player' })
+  await expect(page.getByRole('combobox')).toHaveCount(0)
+  await expect(pick.getByRole('button', { name: 'Legal' })).toHaveAttribute('aria-pressed', 'true')
+  await pick.getByRole('button', { name: 'Saint Brie' }).click()
+  await page.reload()
+  await expect(pick.getByRole('button', { name: 'Saint Brie' })).toHaveAttribute('aria-pressed', 'true')
+  await pick.getByRole('button', { name: 'Legal' }).click()
+
   await expect(page.getByText('Nothing is due right now.')).toBeVisible()
   await expect(page.getByRole('group', { name: 'Puzzle progress' }).getByText('coming back')).toBeVisible()
   const tile = page.getByRole('button', { name: /Train puzzle from your game against Saint Brie/ })

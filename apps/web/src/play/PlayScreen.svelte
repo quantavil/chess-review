@@ -193,9 +193,14 @@
     display: grid;
     grid-template-columns: var(--board) minmax(0, 380px);
     justify-content: center;
-    align-items: start;
+    /* Stretch: the side panel runs the full height of the board, controls pinned to its foot. */
+    align-items: stretch;
     gap: 24px;
     padding: 8px 8px 12px;
+  }
+  aside {
+    display: flex;
+    flex-direction: column;
   }
   h1 {
     font-size: 22px;
@@ -210,8 +215,8 @@
   }
   .moves {
     display: grid;
+    flex: 1;
     grid-template-columns: 44px 1fr 1fr;
-    min-height: 120px;
     align-content: start;
     padding: 10px 16px;
     color: var(--strong);
@@ -224,16 +229,20 @@
     color: var(--dim);
   }
   .controls {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
     padding: 14px 18px;
     border-top: 1px solid var(--line);
   }
+  .controls .btn {
+    width: 100%;
+  }
   .colours {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
-    flex-basis: 100%;
+    grid-column: 1 / -1;
   }
   @media (max-width: 800px) {
     .play {
@@ -249,6 +258,10 @@
     }
     aside {
       border-radius: 0;
+    }
+    .moves {
+      flex: none;
+      min-height: 120px;
     }
   }
 </style>

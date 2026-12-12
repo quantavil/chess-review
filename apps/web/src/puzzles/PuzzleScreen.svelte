@@ -9,15 +9,24 @@
   import { puzzleService, reviewService } from '../data'
   import type { SyncProgress } from '../data/puzzles'
   import Badge from '../shell/Badge.svelte'
-  import { prefs } from '../shell/prefs.svelte'
+  import { prefs, setPrefs } from '../shell/prefs.svelte'
   import { reviewHash } from '../shell/route'
   import { defaultPlayer } from './model'
+  import PlayerPick from './PlayerPick.svelte'
 
   type Status = 'asking' | 'wrong' | 'solved' | 'shown'
 
   let players = $state.raw<{ name: string; games: number }[] | null>(null)
   let chosen = $state<string | null>(null)
-  const player = $derived(chosen ?? defaultPlayer(players ?? [], [prefs.me, prefs.player]))
+  const player = $derived(
+    chosen ?? defaultPlayer(players ?? [], [prefs.puzzlePlayer, prefs.me, prefs.player]),
+  )
+
+  /** Picks whose puzzles to show, and remembers the choice for the next visit. */
+  function pickPlayer(name: string) {
+    chosen = name
+    setPrefs({ puzzlePlayer: name })
+  }
 
   let records = $state.raw<PuzzleRecord[] | null>(null)
   let progress = $state.raw<SyncProgress | null>(null)
@@ -247,14 +256,7 @@
           Puzzle {fromGame.findIndex((r) => r.id === current.id) + 1} of {fromGame.length} from this game
         </span>
         {#if players && players.length > 1}
-          <label>
-            Player
-            <select class="field" value={player} onchange={(e) => (chosen = e.currentTarget.value)}>
-              {#each players as p (p.name)}
-                <option value={p.name}>{p.name}</option>
-              {/each}
-            </select>
-          </label>
+          <PlayerPick {players} value={player} onchange={pickPlayer} />
         {/if}
       </div>
     </aside>
@@ -265,55 +267,43 @@
     {#if failed}
       <p class="error" role="alert">The puzzles couldn’t be prepared. Reload the page to try again.</p>
     {:else if players?.length === 0}
-      <p>Puzzles come from your own mistakes. Review a game first.</p>
-      <a class="btn primary" href="#/">Go to your games</a>
+      <p>Puzzles come from your own mistakes. Review a game first — the Games tab is up top.</p>
     {:else if progress && progress.done < progress.total}
       <p role="status">Looking through your mistakes: {progress.done} of {progress.total}.</p>
     {:else}
       <p role="status">Reading your reviews…</p>
     {/if}
     {#if players && players.length > 1}
-      <label class="who">
-        Player
-        <select class="field" value={player} onchange={(e) => (chosen = e.currentTarget.value)}>
-          {#each players as p (p.name)}
-            <option value={p.name}>{p.name}</option>
-          {/each}
-        </select>
-      </label>
+      <PlayerPick {players} value={player} onchange={pickPlayer} />
     {/if}
   </div>
 {:else}
   <div class="hub">
     <div class="panel notice hub-head">
-      <h1>Puzzles</h1>
-      <p>
-        {#if waiting > 0}
-          Nothing is due right now. {waiting} {waiting === 1 ? 'puzzle comes' : 'puzzles come'} back later —
-          or train one early below.
-        {:else if records.some((r) => r.puzzle)}
-          That is all of them for now.
-        {:else}
-          No clear puzzles yet. A mistake becomes one when a single move was much better than the rest.
+      <div class="hub-top">
+        <div class="hub-intro">
+          <h1>Puzzles</h1>
+          <p>
+            {#if waiting > 0}
+              Nothing is due right now. {waiting} {waiting === 1 ? 'puzzle comes' : 'puzzles come'} back later
+              — or train one early below.
+            {:else if records.some((r) => r.puzzle)}
+              That is all of them for now.
+            {:else}
+              No clear puzzles yet. A mistake becomes one when a single move was much better than the rest.
+            {/if}
+          </p>
+        </div>
+        {#if players && players.length > 1}
+          <PlayerPick {players} value={player} onchange={pickPlayer} />
         {/if}
-      </p>
+      </div>
       <div class="stats" role="group" aria-label="Puzzle progress">
         <span><strong>{available}</strong>due now</span>
         <span><strong>{upcoming.length}</strong>coming back</span>
         <span><strong>{totalPuzzles}</strong>from your games</span>
         <span><strong>{solvedTotal}</strong>times solved</span>
       </div>
-      {#if players && players.length > 1}
-        <label class="who">
-          Player
-          <select class="field" value={player} onchange={(e) => (chosen = e.currentTarget.value)}>
-            {#each players as p (p.name)}
-              <option value={p.name}>{p.name}</option>
-            {/each}
-          </select>
-        </label>
-      {/if}
-      <a class="btn" href="#/">Go to your games</a>
     </div>
 
     {#if upcoming.length}
@@ -384,16 +374,15 @@
   }
   .foot {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
     padding: 12px 18px;
     border-top: 1px solid var(--line);
     color: var(--dim);
+    text-align: center;
   }
-  .who {
-    display: block;
+  .notice :global(.pick) {
     margin-top: 16px;
   }
   .hub {
@@ -405,13 +394,35 @@
     max-width: none;
     margin: 0;
   }
+  .hub-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px 24px;
+  }
+  .hub-intro {
+    max-width: 560px;
+  }
+  .hub-intro p {
+    margin-top: 6px;
+  }
   .stats {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin: 18px 0 20px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
     color: var(--dim);
     font-size: 12px;
+  }
+  .stats span {
+    padding: 0 18px;
+    border-inline-start: 1px solid var(--line);
+  }
+  .stats span:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
   .stats strong {
     display: block;
@@ -463,6 +474,14 @@
   @media (max-width: 800px) {
     .stats {
       grid-template-columns: repeat(2, 1fr);
+      gap: 14px 0;
+    }
+    .stats span:nth-child(3) {
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+    .hub-top {
+      flex-direction: column;
     }
   }
   @media (max-width: 800px) {

@@ -11,6 +11,8 @@ export interface Prefs {
   player: string
   /** The player the last opened review said "you" are, e.g. from a userscript link. */
   me: string
+  /** Whose puzzles were last picked; remembered across visits. */
+  puzzlePlayer: string
   source: Source
 }
 
@@ -33,6 +35,7 @@ function load(): Prefs {
     preset: pick(o.preset, ['standard', ...(Object.keys(PRESETS) as PresetName[])]),
     player: typeof o.player === 'string' ? o.player : '',
     me: typeof o.me === 'string' ? o.me : '',
+    puzzlePlayer: typeof o.puzzlePlayer === 'string' ? o.puzzlePlayer : '',
     source: pick(o.source, ['chesscom', 'lichess']),
   }
 }
