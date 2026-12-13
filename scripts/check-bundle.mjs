@@ -12,7 +12,9 @@ const KB = 1024
 const BUDGETS = [
   // The code every visit downloads before anything renders.
   { name: 'entry script', files: entryScripts, gzip: true, max: 90 * KB },
-  { name: 'stylesheets', files: (f) => f.endsWith('.css'), gzip: true, max: 10 * KB },
+  // 10.5 KB since the board themes, player bars and eval gauge landed (Dec 2026); the
+  // previous 10 KB cap was within a few bytes of the CI gzip size either way.
+  { name: 'stylesheets', files: (f) => f.endsWith('.css'), gzip: true, max: 10.5 * KB },
   // Code loaded on demand, each chunk on its own (the opening book is the big one).
   { name: 'largest lazy chunk', files: lazyScripts, gzip: true, max: 130 * KB, each: true },
   {

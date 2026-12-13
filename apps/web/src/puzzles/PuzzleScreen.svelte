@@ -401,12 +401,6 @@
   aside.wrong {
     --puz: var(--blunder);
   }
-  aside.solved,
-  aside.wrong {
-    box-shadow:
-      inset 0 3px 0 var(--puz),
-      0 2px 6px rgba(0, 0, 0, 0.18);
-  }
   aside.solved h1,
   aside.wrong h1 {
     color: var(--puz);

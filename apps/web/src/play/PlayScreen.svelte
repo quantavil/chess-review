@@ -267,7 +267,7 @@
           disabled={thinking}
           onclick={() => newGame('w')}
         >
-          <span class="disc w" aria-hidden="true"></span>White
+          White
         </button>
         <button
           type="button"
@@ -276,7 +276,7 @@
           disabled={thinking}
           onclick={() => newGame('b')}
         >
-          <span class="disc b" aria-hidden="true"></span>Black
+          Black
         </button>
       </div>
       <div class="seg full" role="group" aria-label="Computer strength">
@@ -412,15 +412,6 @@
   }
   .seg.full .btn {
     flex: 1;
-  }
-  .disc {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #fff;
-  }
-  .disc.b {
-    background: #403d39;
   }
   .blurb {
     grid-column: 1 / -1;
