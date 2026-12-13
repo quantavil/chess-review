@@ -11,7 +11,9 @@
   } from '@chessreview/core'
   import { onMount, untrack } from 'svelte'
   import Board from '../board/Board.svelte'
+  import EvalBar from '../board/EvalBar.svelte'
   import { type Exploration, explore, fenOf, lineMoves, play, stepTo } from '../board/explore'
+  import PlayerBar from '../board/PlayerBar.svelte'
   import { arrow, tacticShapes } from '../board/shapes'
   import { liveAnalysis } from '../data'
   import type { LiveEval } from '../data/live'
@@ -21,7 +23,7 @@
   import { prefs, setPrefs } from '../shell/prefs.svelte'
   import Graph from './Graph.svelte'
   import MoveList from './MoveList.svelte'
-  import { clocksAt, commentary, headline, sideFor, turningPoints } from './model'
+  import { clocksAt, commentary, headline, labelCounts, reviewPgn, sideFor, turningPoints } from './model'
 
   let { review, me: asked, initialPly }: { review: Review; me: string | null; initialPly: number } = $props()
 
@@ -38,6 +40,7 @@
   let trying = $state(false)
   let live = $state.raw<LiveEval | null>(null)
   let liveFailed = $state(false)
+  let copied = $state(false)
 
   const move = $derived(ply > 0 ? review.moves[ply - 1]! : null)
   /** The classification badge sits on the piece that just moved; sidelines have no badge. */
@@ -89,6 +92,24 @@
   const shownEval = $derived(line ? (live?.eval ?? null) : review.evals[ply]!)
   const clocks = $derived(clocksAt(review, ply))
   const order = $derived<Side[]>(flipped ? ['white', 'black'] : ['black', 'white'])
+  const counts = $derived(labelCounts(review, me))
+  const liveLine = $derived(
+    line && live?.line[0]
+      ? lineMoves(fen, live.line.slice(0, 6))
+          .map((m) => m.text)
+          .join(' ')
+      : '',
+  )
+
+  async function copyPgn() {
+    try {
+      await navigator.clipboard.writeText(reviewPgn(review))
+      copied = true
+      setTimeout(() => (copied = false), 2000)
+    } catch {
+      copied = false
+    }
+  }
 
   function goto(to: number) {
     line = null
@@ -142,18 +163,23 @@
 <svelte:head><title>{review.white} vs {review.black} · chessreview</title></svelte:head>
 
 <div class="review">
-  <div
-    class="gauge"
-    class:flipped
-    role="img"
-    aria-label={`Evaluation ${shownEval ? evalText(shownEval) : 'unknown'}`}
-    style:--white="{whiteShare}%"
-  >
-    <div></div>
-    {#if shownEval}
-      <span class="gauge-num">{evalText(shownEval)}</span>
-    {/if}
+  <div class="evalcell">
+    <EvalBar eval={shownEval} {whiteShare} {flipped} />
   </div>
+
+  {#each order as side, i (side)}
+    <div class="barcell" class:top={i === 0} class:bottom={i === 1}>
+      <PlayerBar
+        name={review[side]}
+        sub={`${review.headers[side === 'white' ? 'WhiteElo' : 'BlackElo'] ?? ''}${me === side ? ' · you' : ''}`}
+        color={side === 'white' ? 'w' : 'b'}
+        fen={review.fens[ply]}
+        active={fen.split(' ')[1] === (side === 'white' ? 'w' : 'b')}
+        accuracy={review.accuracy[side]}
+        clock={clocks[side] !== null ? formatClock(clocks[side]) : ''}
+      />
+    </div>
+  {/each}
 
   <div class="boardcell">
     <Board {fen} {flipped} {lastMove} {check} {shapes} badge={boardBadge} onmove={tryMove} />
@@ -164,19 +190,6 @@
   </div>
 
   <aside class="panel">
-    {#each order as side, i (side)}
-      <div class="player" class:bottom={i === 1}>
-        <span class="name">{review[side]}</span>
-        <small>
-          {review.headers[side === 'white' ? 'WhiteElo' : 'BlackElo'] ?? ''}{me === side ? ' · you' : ''}
-        </small>
-        <span class="accuracy" title="Accuracy">{review.accuracy[side].toFixed(1)}%</span>
-        {#if clocks[side] !== null}
-          <time>{formatClock(clocks[side])}</time>
-        {/if}
-      </div>
-    {/each}
-
     <div class="turns" role="group" aria-label="Turning points">
       {#each points as t (t.ply)}
         <button type="button" aria-pressed={ply === t.ply} onclick={() => goto(t.ply)}>
@@ -192,6 +205,14 @@
         <p>No mistakes or blunders in this game.</p>
       {/each}
     </div>
+
+    {#if counts.length}
+      <div class="counts" role="group" aria-label="Move classifications">
+        {#each counts as c (c.label)}
+          <span title={c.label}><Badge label={c.label} />{c.count}</span>
+        {/each}
+      </div>
+    {/if}
 
     <div class="say" aria-live="polite">
       {#if line}
@@ -221,6 +242,9 @@
               Thinking…
             {/if}
           </p>
+          {#if liveLine}
+            <p>Best line: {liveLine}</p>
+          {/if}
           <p class="moves">
             {#each lineMoves(line.root, line.moves) as m (m.index)}
               <button
@@ -261,16 +285,28 @@
     <MoveList {review} ply={line ? -1 : ply} onselect={goto} online={showLine} />
 
     <div class="controls">
-      <button type="button" aria-label="First move" onclick={() => step('first')}>
+      <button type="button" aria-label="First move" title="First move (Home)" onclick={() => step('first')}>
         <Icon name="first" />
       </button>
-      <button type="button" aria-label="Previous move" onclick={() => step('prev')}>
+      <button type="button" aria-label="Previous move" title="Previous move (←)" onclick={() => step('prev')}>
         <Icon name="prev" />
       </button>
-      <button type="button" aria-label="Next move" onclick={() => step('next')}><Icon name="next" /></button>
-      <button type="button" aria-label="Last move" onclick={() => step('last')}><Icon name="last" /></button>
-      <button type="button" aria-label="Flip board" onclick={() => (flipped = !flipped)}>
+      <button type="button" aria-label="Next move" title="Next move (→)" onclick={() => step('next')}>
+        <Icon name="next" />
+      </button>
+      <button type="button" aria-label="Last move" title="Last move (End)" onclick={() => step('last')}>
+        <Icon name="last" />
+      </button>
+      <button
+        type="button"
+        aria-label="Flip board"
+        title="Flip board (F)"
+        onclick={() => (flipped = !flipped)}
+      >
         <Icon name="flip" />
+      </button>
+      <button type="button" aria-label="Copy PGN" title={copied ? 'Copied' : 'Copy PGN'} onclick={copyPgn}>
+        <Icon name={copied ? 'check' : 'copy'} />
       </button>
     </div>
   </aside>
@@ -278,93 +314,47 @@
 
 <style>
   .review {
-    --board: max(360px, min(100dvh - var(--header) - 152px, 100vw - 500px, 720px));
+    --board: max(340px, min(100dvh - var(--header) - 254px, 100vw - 520px, 720px));
     display: grid;
-    grid-template-columns: 14px var(--board) minmax(0, 440px);
-    grid-template-rows: var(--board) 120px;
+    grid-template-columns: 16px var(--board) minmax(0, 440px);
+    grid-template-rows: auto var(--board) auto 118px;
     justify-content: center;
-    column-gap: 8px;
-    row-gap: 12px;
+    column-gap: 10px;
+    row-gap: 10px;
     padding: 8px 8px 12px;
   }
-  .gauge {
-    position: relative;
-    grid-area: 1 / 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    overflow: hidden;
-    background: #403d39;
-    outline: 1px solid var(--line);
-    border-radius: 2px;
+  .evalcell {
+    grid-area: 2 / 1;
   }
-  .gauge-num {
-    position: absolute;
-    left: 50%;
-    bottom: 8px;
-    transform: translateX(-50%) rotate(180deg);
-    writing-mode: vertical-rl;
-    padding: 4px 2px;
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    background: var(--panel);
-    color: var(--strong);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-  }
-  .gauge.flipped {
-    justify-content: flex-start;
-  }
-  .gauge div {
-    height: var(--white);
-    background: #e6e6e6;
-    transition: height 0.2s;
-  }
-  .boardcell {
+  .barcell.top {
     grid-area: 1 / 2;
   }
-  .graphcell {
+  .barcell.bottom {
+    grid-area: 3 / 2;
+  }
+  .boardcell {
     grid-area: 2 / 2;
   }
+  .graphcell {
+    grid-area: 4 / 2;
+  }
   aside {
-    grid-area: 1 / 3 / 3 / 4;
+    grid-area: 1 / 3 / 5 / 4;
     display: flex;
     flex-direction: column;
-    margin-left: 12px;
+    margin-left: 6px;
     min-height: 0;
     overflow: hidden;
   }
-  .player {
+  .counts {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 8px 14px;
-    font-size: 15px;
-    color: var(--strong);
-  }
-  .player small,
-  .accuracy {
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
     font-size: 13px;
-    color: var(--dim);
-  }
-  .name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .accuracy {
-    margin-left: auto;
-  }
-  time {
-    min-width: 72px;
-    padding: 1px 10px;
-    background: var(--panel2);
-    border-radius: 3px;
-    text-align: right;
-    font-size: 20px;
     font-weight: 700;
+    color: var(--strong);
   }
   .turns {
     display: grid;
@@ -427,7 +417,7 @@
   }
   .controls {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     border-top: 1px solid var(--line);
     background: var(--panel);
   }
@@ -454,43 +444,31 @@
     aside {
       display: contents;
     }
-    .player {
+    .barcell.top {
       order: 1;
-      min-height: 34px;
-      padding: 4px 12px;
     }
     .boardcell {
       order: 2;
       align-self: center;
       width: min(100%, 600px);
     }
-    .gauge,
-    .gauge.flipped {
+    .evalcell {
       order: 3;
-      flex-direction: row;
-      justify-content: flex-start;
-      height: 6px;
-      border-radius: 0;
     }
-    .gauge div {
-      width: var(--white);
-      height: 100%;
-    }
-    .gauge-num {
-      display: none;
-    }
-    .player.bottom {
+    .barcell.bottom {
       order: 4;
     }
-    time {
-      font-size: 17px;
+    .counts {
+      order: 5;
+      padding: 8px 12px;
+      background: var(--panel);
     }
     .turns {
-      order: 5;
+      order: 6;
       background: var(--panel);
     }
     .say {
-      order: 6;
+      order: 7;
       padding: 10px 12px;
       background: var(--panel);
     }
@@ -498,7 +476,7 @@
       font-size: 17px;
     }
     .graphcell {
-      order: 7;
+      order: 8;
       height: 58px;
     }
     .controls {

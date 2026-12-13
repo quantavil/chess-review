@@ -32,6 +32,29 @@ export function slipFor(worst: Sides<Slip | null>, side: Side | null): Slip | nu
   return worst.white ?? worst.black
 }
 
+export type GameFilter = 'all' | 'reviewed' | 'to-review' | 'won' | 'lost'
+
+/** The facts about a row a filter can ask about, kept apart from the row itself for testing. */
+export interface Filterable {
+  reviewed: boolean
+  outcome: Outcome
+}
+
+export function rowMatches(filter: GameFilter, row: Filterable): boolean {
+  switch (filter) {
+    case 'all':
+      return true
+    case 'reviewed':
+      return row.reviewed
+    case 'to-review':
+      return !row.reviewed
+    case 'won':
+      return row.outcome?.word === 'Won'
+    case 'lost':
+      return row.outcome?.word === 'Lost'
+  }
+}
+
 export function accuracyText(accuracy: Summary['accuracy'], side: Side | null): string {
   return side
     ? `${accuracy[side].toFixed(1)}%`

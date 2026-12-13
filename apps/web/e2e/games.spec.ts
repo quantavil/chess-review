@@ -41,6 +41,13 @@ test('lists games from chess.com and reviews one', async ({ page }) => {
 
   await page.goto('/#/')
   await expect(row).toContainText('accuracy')
+
+  // The filter chips narrow the list by result, from the reader's side.
+  const filters = page.getByRole('group', { name: 'Filter games' })
+  await filters.getByRole('button', { name: 'Lost' }).click()
+  await expect(page.getByText('No games match this filter.')).toBeVisible()
+  await filters.getByRole('button', { name: 'Won' }).click()
+  await expect(row).toBeVisible()
   // The 404 above is the only thing the browser may complain about.
   expect(problems.filter((p) => !p.includes('404'))).toEqual([])
 })

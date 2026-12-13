@@ -7,6 +7,7 @@
   import type { Key } from '@lichess-org/chessground/types'
   import { onMount, tick } from 'svelte'
   import Badge from '../shell/Badge.svelte'
+  import { prefs } from '../shell/prefs.svelte'
   import { describePosition } from './describe'
   import { BOARD_BADGE_SIZE, boardBadgeOrigin } from './shapes'
 
@@ -51,6 +52,7 @@
     const turn = fen.split(' ')[1] === 'b' ? 'black' : 'white'
     return {
       fen,
+      coordinates: prefs.coords,
       orientation: flipped ? 'black' : 'white',
       turnColor: turn,
       check,

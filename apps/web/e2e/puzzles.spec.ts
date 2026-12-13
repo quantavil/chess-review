@@ -61,6 +61,7 @@ test('a mistake from your own game is asked as a puzzle', async ({ page }) => {
   await page.goto('/#/puzzles')
   const heading = page.getByRole('heading', { level: 1 })
   await expect(heading).toHaveText('Find the best move for White')
+  await expect(page.locator('.puzzle .playerbar')).toHaveCount(2)
   expect(await sidewaysOverflow(page)).toBe(0)
 
   await clickSquare(page, 'd2')
@@ -70,6 +71,7 @@ test('a mistake from your own game is asked as a puzzle', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Or type your move' }).fill('e4')
   await page.getByRole('button', { name: 'Check' }).click()
   await expect(heading).toHaveText('Correct')
+  await expect(page.getByText(/session 0\/1 solved/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open the game' })).toBeVisible()
   expect(problems).toEqual([])
 })

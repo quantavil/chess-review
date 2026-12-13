@@ -17,7 +17,17 @@
 </script>
 
 <header>
-  <a class="brand" href="#/">chessreview</a>
+  <a class="brand" href="#/" aria-label="chessreview">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <clipPath id="brand-clip"><rect width="32" height="32" rx="7" /></clipPath>
+      <g clip-path="url(#brand-clip)">
+        <rect width="32" height="32" fill="#b58863" />
+        <rect width="16" height="16" fill="#f0d9b5" />
+        <rect x="16" y="16" width="16" height="16" fill="#f0d9b5" />
+      </g>
+    </svg>
+    <span class="word">chess<strong>review</strong></span>
+  </a>
   <nav>
     <a href="#/" aria-current={route.name === 'games' ? 'page' : undefined}>Games</a>
     {#if lastReview}
@@ -49,11 +59,16 @@
 
 <style>
   header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
     display: flex;
     align-items: center;
-    gap: 26px;
+    gap: 22px;
     height: var(--header);
-    padding: 0 24px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
     font-size: 13px;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -63,35 +78,69 @@
     text-decoration: none;
   }
   .brand {
-    margin-right: 6px;
-    font-size: 26px;
-    letter-spacing: 0;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+  }
+  .mark {
+    width: 28px;
+    height: 28px;
+  }
+  .word {
+    font-size: 23px;
     text-transform: none;
+    color: var(--dim);
+  }
+  .word strong {
+    font-weight: 800;
     color: var(--strong);
   }
   nav {
     display: flex;
-    gap: 26px;
+    align-self: stretch;
+    flex: 1;
+    min-width: 0;
+    gap: 4px;
+    overflow-x: auto;
   }
   nav a {
-    padding: 8px 0;
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 0 13px;
+    white-space: nowrap;
+  }
+  nav a:hover {
+    color: var(--strong);
+    background: var(--panel2);
   }
   nav a[aria-current] {
     font-weight: 700;
     color: var(--strong);
   }
+  nav a[aria-current]::after {
+    content: "";
+    position: absolute;
+    right: 10px;
+    bottom: 0;
+    left: 10px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+  }
   @media (max-width: 800px) {
     header {
-      gap: 10px;
-      padding: 0 10px;
+      gap: 8px;
+      padding: 0 8px;
       font-size: 11px;
     }
-    nav {
-      gap: 10px;
+    .word {
+      display: none;
     }
-    .brand {
-      font-size: 17px;
-      margin-right: 0;
+    nav a {
+      padding: 0 9px;
     }
   }
 </style>

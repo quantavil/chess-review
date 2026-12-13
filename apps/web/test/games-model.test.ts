@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accuracyText, outcomeFor, sideIn, slipFor, speedName } from '../src/games/model'
+import { accuracyText, outcomeFor, rowMatches, sideIn, slipFor, speedName } from '../src/games/model'
 import { parseRoute, reviewHash } from '../src/shell/route'
 
 describe('games rows', () => {
@@ -24,6 +24,19 @@ describe('games rows', () => {
     expect(slipFor({ white: null, black: slip }, null)).toBe(slip)
     expect(accuracyText({ white: 70.34, black: 69 }, 'white')).toBe('70.3%')
     expect(accuracyText({ white: 70.6, black: 69 }, null)).toBe('71 – 69')
+  })
+
+  it('filters games by reviewed state and by the result from the reader’s side', () => {
+    const won = { reviewed: true, outcome: outcomeFor('1-0', 'white') }
+    const lost = { reviewed: false, outcome: outcomeFor('0-1', 'white') }
+    expect(rowMatches('all', won)).toBe(true)
+    expect(rowMatches('reviewed', won)).toBe(true)
+    expect(rowMatches('reviewed', lost)).toBe(false)
+    expect(rowMatches('to-review', lost)).toBe(true)
+    expect(rowMatches('won', won)).toBe(true)
+    expect(rowMatches('won', lost)).toBe(false)
+    expect(rowMatches('lost', lost)).toBe(true)
+    expect(rowMatches('won', { reviewed: false, outcome: null })).toBe(false)
   })
 })
 

@@ -1,6 +1,15 @@
 import type { MoveReview, Review } from '@chessreview/core'
 import { describe, expect, it } from 'vitest'
-import { clocksAt, commentary, graphSummary, headline, sideFor, turningPoints } from '../src/review/model'
+import {
+  clocksAt,
+  commentary,
+  graphSummary,
+  headline,
+  labelCounts,
+  reviewPgn,
+  sideFor,
+  turningPoints,
+} from '../src/review/model'
 
 const move = (ply: number, san: string, over: Partial<MoveReview> = {}): MoveReview =>
   ({
@@ -90,6 +99,38 @@ describe('clocksAt', () => {
     const r = game([move(1, 'e4', { clockMs: 59_000 }), move(2, 'e5', { clockMs: 58_000 }), move(3, 'Nf3')])
     expect(clocksAt(r, 1)).toEqual({ white: 59_000, black: null })
     expect(clocksAt(r, 3)).toEqual({ white: 59_000, black: 58_000 })
+  })
+})
+
+describe('labelCounts', () => {
+  it('counts only the reader’s moves, best label first, skipping the rest', () => {
+    const moves = [
+      move(1, 'e4', { label: 'Book' }),
+      move(2, 'e5', { label: 'Blunder' }),
+      move(3, 'Nf3', { label: 'Brilliant' }),
+      move(4, 'Nc6', { label: 'Mistake' }),
+      move(5, 'Bc4', { label: 'Book' }),
+    ]
+    expect(labelCounts(game(moves), 'white')).toEqual([
+      { label: 'Brilliant', count: 1 },
+      { label: 'Book', count: 2 },
+    ])
+    expect(labelCounts(game(moves), null)).toEqual([
+      { label: 'Brilliant', count: 1 },
+      { label: 'Book', count: 2 },
+    ])
+  })
+})
+
+describe('reviewPgn', () => {
+  it('rebuilds the game from its moves and headers', () => {
+    const r = {
+      moves: [move(1, 'e4'), move(2, 'e5')],
+      headers: { White: 'Legal', Black: 'Saint Brie', Result: '1-0' },
+    } as unknown as Review
+    const pgn = reviewPgn(r)
+    expect(pgn).toContain('[White "Legal"]')
+    expect(pgn).toContain('1. e4 e5 1-0')
   })
 })
 

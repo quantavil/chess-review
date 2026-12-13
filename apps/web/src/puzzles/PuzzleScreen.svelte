@@ -5,10 +5,12 @@
   import { lineMoves } from '../board/explore'
   import MiniBoard from '../board/MiniBoard.svelte'
   import { moveFromText } from '../board/move-text'
+  import PlayerBar from '../board/PlayerBar.svelte'
   import { arrow } from '../board/shapes'
   import { puzzleService, reviewService } from '../data'
   import type { SyncProgress } from '../data/puzzles'
   import Badge from '../shell/Badge.svelte'
+  import Icon from '../shell/Icon.svelte'
   import { prefs, setPrefs } from '../shell/prefs.svelte'
   import { reviewHash } from '../shell/route'
   import { defaultPlayer } from './model'
@@ -26,7 +28,13 @@
   function pickPlayer(name: string) {
     chosen = name
     setPrefs({ puzzlePlayer: name })
+    sessionAsked = 0
+    sessionSolved = 0
   }
+
+  /** Clean solves this visit, out of first attempts: the score the foot of the panel keeps. */
+  let sessionAsked = $state(0)
+  let sessionSolved = $state(0)
 
   let records = $state.raw<PuzzleRecord[] | null>(null)
   let progress = $state.raw<SyncProgress | null>(null)
@@ -116,6 +124,12 @@
     recorded = false
   }
   const colour = $derived(puzzle?.color === 'b' ? 'Black' : 'White')
+  const shownFen = $derived(puzzle ? (done ? after : puzzle.fen) : '')
+  const topColor = $derived<'w' | 'b'>(puzzle?.color === 'w' ? 'b' : 'w')
+  const barName = (c: 'w' | 'b') =>
+    !current || !puzzle ? '' : c === puzzle.color ? current.player : current.opponent
+  const barSub = (c: 'w' | 'b') =>
+    `${c === 'w' ? 'White' : 'Black'}${puzzle && c === puzzle.color ? ' · you' : ''}`
   const shapes = $derived.by(() => {
     if (!puzzle) return []
     if (done) return [arrow(puzzle.solution, 'green')]
@@ -133,6 +147,10 @@
     if (!puzzle || done) return
     unclear = false
     const correct = uci === puzzle.solution
+    if (!recorded) {
+      sessionAsked++
+      if (correct && !hint) sessionSolved++
+    }
     void record(correct && !hint)
     status = correct ? 'solved' : 'wrong'
     wrong = correct ? null : uci
@@ -157,6 +175,7 @@
   }
 
   function reveal() {
+    if (!recorded) sessionAsked++
     void record(false)
     status = 'shown'
   }
@@ -178,25 +197,45 @@
 
 {#if puzzle && current}
   <div class="puzzle">
-    <div class="boardcell">
-      <Board
-        fen={done ? after : puzzle.fen}
-        flipped={puzzle.color === 'b'}
-        lastMove={done ? puzzle.solution : null}
-        movable={!done}
-        {shapes}
-        onmove={move}
+    <div class="left">
+      <PlayerBar
+        name={barName(topColor)}
+        sub={barSub(topColor)}
+        color={topColor}
+        fen={shownFen}
+        active={puzzle.color === topColor}
+      />
+      <div class="boardcell">
+        <Board
+          fen={done ? after : puzzle.fen}
+          flipped={puzzle.color === 'b'}
+          lastMove={done ? puzzle.solution : null}
+          movable={!done}
+          {shapes}
+          onmove={move}
+        />
+      </div>
+      <PlayerBar
+        name={barName(puzzle.color)}
+        sub={barSub(puzzle.color)}
+        color={puzzle.color}
+        fen={shownFen}
+        active={!done}
       />
     </div>
 
-    <aside class="panel">
+    <aside class="panel" class:solved={status === 'solved'} class:wrong={status === 'wrong'}>
       <div class="head">
         <h1>
-          {status === 'solved'
-            ? 'Correct'
-            : status === 'shown'
-              ? 'The best move'
-              : `Find the best move for ${colour}`}
+          {#if status === 'solved'}
+            <Icon name="check" size={22} />Correct
+          {:else if status === 'wrong'}
+            <Icon name="x" size={20} />{`Find the best move for ${colour}`}
+          {:else if status === 'shown'}
+            The best move
+          {:else}
+            {`Find the best move for ${colour}`}
+          {/if}
         </h1>
         From your game against {current.opponent}, move {Math.floor(puzzle.moveIndex / 2) + 1}.
       </div>
@@ -229,7 +268,7 @@
           >
         {:else}
           <button type="button" class="btn primary" disabled={hint} onclick={() => (hint = true)}>
-            Get a hint
+            <Icon name="bulb" size={16} />Get a hint
           </button>
           <button type="button" class="btn" onclick={reveal}>Show the answer</button>
           <form onsubmit={check}>
@@ -254,6 +293,9 @@
       <div class="foot">
         <span>
           Puzzle {fromGame.findIndex((r) => r.id === current.id) + 1} of {fromGame.length} from this game
+          {#if sessionAsked}
+            · session {sessionSolved}/{sessionAsked} solved
+          {/if}
         </span>
         {#if players && players.length > 1}
           <PlayerPick {players} value={player} onchange={pickPlayer} />
@@ -333,7 +375,7 @@
 
 <style>
   .puzzle {
-    --board: max(360px, min(100dvh - var(--header) - 24px, 100vw - 440px, 760px));
+    --board: max(340px, min(100dvh - var(--header) - 118px, 100vw - 440px, 760px));
     display: grid;
     grid-template-columns: var(--board) minmax(0, 380px);
     justify-content: center;
@@ -341,9 +383,33 @@
     gap: 24px;
     padding: 8px 8px 12px;
   }
+  .left {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
   h1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 22px;
     color: var(--strong);
+  }
+  aside.solved {
+    --puz: var(--good);
+  }
+  aside.wrong {
+    --puz: var(--blunder);
+  }
+  aside.solved,
+  aside.wrong {
+    box-shadow:
+      inset 0 3px 0 var(--puz),
+      0 2px 6px rgba(0, 0, 0, 0.18);
+  }
+  aside.solved h1,
+  aside.wrong h1 {
+    color: var(--puz);
   }
   .head {
     padding: 18px;
@@ -491,6 +557,9 @@
       align-items: stretch;
       gap: 0;
       padding: 0 0 24px;
+    }
+    .left {
+      padding: 6px 10px 0;
     }
     .boardcell {
       align-self: center;

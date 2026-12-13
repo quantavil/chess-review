@@ -26,5 +26,9 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.goto('/#/puzzles')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expectAccessible(page)
+
+    await page.goto('/#/play')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your move')
+    await expectAccessible(page)
   })
 }

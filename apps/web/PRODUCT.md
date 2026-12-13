@@ -33,7 +33,8 @@ Analysis takes a while on the device, so waiting is part of the experience.
 ## Capabilities and Constraints
 
 - In scope: game import, game review, puzzles made from the player's own mistakes, and playing
-  against the computer locally (no online opponents: there is no server).
+  against the computer locally (no online opponents: there is no server) at three search
+  strengths, with the finished game one click from a review and its PGN copyable.
 - Dropped: Insights statistics, share links, offline mode, the downloadable full engine.
 - No backward compatibility: old saved reviews and backups do not need to load.
 - The `#/import?z=…` link contract must keep working.

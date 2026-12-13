@@ -119,6 +119,41 @@ export function graphSummary(review: Review): string {
   return `White's win chance over the game, from ${pct(ws[0] ?? 50)} to ${pct(ws.at(-1) ?? 50)}. ${moves}`
 }
 
+const LABEL_ORDER = [
+  'Brilliant',
+  'Great',
+  'Best',
+  'Excellent',
+  'Good',
+  'Book',
+  'Inaccuracy',
+  'Mistake',
+  'Miss',
+  'Blunder',
+] as const
+
+/** How the reader's moves were classified, best first; only labels that occurred. */
+export function labelCounts(
+  review: Review,
+  me: Side | null,
+): { label: (typeof LABEL_ORDER)[number]; count: number }[] {
+  const side: Side = me ?? 'white'
+  const wanted: Color = side === 'white' ? 'w' : 'b'
+  return LABEL_ORDER.map((label) => ({
+    label,
+    count: review.moves.filter((m) => m.color === wanted && m.label === label).length,
+  })).filter((c) => c.count > 0)
+}
+
+/** The reviewed game as PGN, from its recorded moves and result header. */
+export function reviewPgn(review: Review): string {
+  const result = review.headers.Result ?? '*'
+  const headers = Object.entries(review.headers).map(([k, v]) => `[${k} "${v}"]`)
+  if (!review.headers.Result) headers.push(`[Result "${result}"]`)
+  const body = review.moves.map((m) => (m.color === 'w' ? `${m.number}. ${m.san}` : m.san)).join(' ')
+  return `${headers.join('\n')}\n\n${body ? `${body} ` : ''}${result}\n`
+}
+
 /** The time left on each side's clock after `ply` moves; null where the PGN has no clock for it. */
 export function clocksAt(review: Review, ply: number): Record<Side, number | null> {
   const left: Record<Side, number | null> = { white: null, black: null }

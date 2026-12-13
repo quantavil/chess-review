@@ -12,6 +12,7 @@ colors:
   accent: "#3692e7"
   primary: "#1b78d0"
   current: "#1b5d99"
+  danger: "light-dark(#b3261e, #f87171)"
   inaccuracy: "light-dark(#1c6f9e, #56b4e9)"
   mistake: "light-dark(#8f6200, #e69f00)"
   blunder: "light-dark(#c22728, #f87171)"
@@ -91,10 +92,12 @@ everything else is sentence case.
 
 ## Layout
 
-Review, wide: eval gauge, board, 440px panel; the graph sits under the board. The board takes the
-height that is left, so board and explanation are visible without scrolling. At 800px and below the
-panel dissolves around a full-width board, the move list is hidden and the step controls are fixed to
-the bottom of the screen.
+Review, wide: eval gauge, board, 440px panel; a player bar sits above and below the board, and the
+graph sits under the bottom bar. The board takes the height that is left, so board and explanation
+are visible without scrolling. At 800px and below the panel dissolves around a full-width board, the
+eval gauge flattens to a strip under the board, the move list is hidden and the step controls are
+fixed to the bottom of the screen. Play and Puzzles use the same board column: player bars around
+the board, the gauge beside it (Play only; a puzzle position has no honest evaluation to show).
 
 ## Elevation & Depth
 
@@ -107,11 +110,19 @@ Small radii: 2–3px on marks and move chips, 4px on controls, 5px on panels. Bo
 
 ## Components
 
-- Board: chessground with its brown board and cburnett pieces. Red arrow: the move played. Green
-  arrow: the engine's move. The current move's classification badge is pinned to the top-right
-  corner of the square its piece landed on, Chess.com-style.
+- Board: chessground with cburnett pieces on one of four flat square colours (brown from the
+  chessground set, green, blue and grey painted in CSS), chosen in Settings with the coordinates
+  toggle. Red arrow: the move played. Green arrow: the engine's move. The current move's
+  classification badge is pinned to the top-right corner of the square its piece landed on,
+  Chess.com-style.
+- Player bars: avatar disc, name, captured pieces and the material lead above and below the board,
+  Lichess-style; black captures carry a pale halo so they read on the dark page. Accuracy and the
+  clock sit at the bar's right end.
+- Eval gauge: the white fill rises from White's end of the board, with the number at that end.
+- Segmented choices (`.seg`): colour, bot strength, game source and filters are one pressed-state
+  group, never a dropdown.
 - Turning-point tabs: move and mark on top, what it meant underneath; the selected one has a blue
-  underline.
+  underline. Under them, the classification counts for the reader's side.
 - Graph: White's share of the win chance around the midline, turning points as red dots.
 - Icons: drawn as SVG paths in `src/shell/Icon.svelte`.
 

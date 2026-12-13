@@ -10,7 +10,7 @@
   import { MARKS } from '../shell/format'
   import { prefs, type Source, setPrefs } from '../shell/prefs.svelte'
   import { reviewHash } from '../shell/route'
-  import { accuracyText, outcomeFor, sideIn, slipFor, speedName } from './model'
+  import { accuracyText, type GameFilter, outcomeFor, rowMatches, sideIn, slipFor, speedName } from './model'
 
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
   const SOURCES: [Source, string][] = [
@@ -198,6 +198,23 @@
 
   const me = $derived(loaded?.user ?? (prefs.player || prefs.me))
 
+  let filter = $state<GameFilter>('all')
+  const FILTERS: [GameFilter, string][] = [
+    ['all', 'All games'],
+    ['reviewed', 'Reviewed'],
+    ['to-review', 'To review'],
+    ['won', 'Won'],
+    ['lost', 'Lost'],
+  ]
+  const visible = $derived(
+    rows?.filter((r) =>
+      rowMatches(filter, {
+        reviewed: r.summary !== null,
+        outcome: outcomeFor(r.result, sideIn(r.white, r.black, me)),
+      }),
+    ) ?? null,
+  )
+
   function open(row: Row) {
     const who = sideIn(row.white, row.black, me) ? me : null
     if (row.summary) location.hash = reviewHash(row.id, who)
@@ -217,15 +234,9 @@
       if (name.trim()) load(source, name.trim())
     }}
   >
-    <div class="sources" role="group" aria-label="Games from">
+    <div class="seg" role="group" aria-label="Games from">
       {#each SOURCES as [value, label] (value)}
-        <button
-          type="button"
-          class="btn"
-          class:primary={source === value}
-          aria-pressed={source === value}
-          onclick={() => (source = value)}
-        >
+        <button type="button" class="btn" aria-pressed={source === value} onclick={() => (source = value)}>
           {label}
         </button>
       {/each}
@@ -288,9 +299,19 @@
     <h2>Reviewed on this device</h2>
   {/if}
 
+  {#if rows?.length}
+    <div class="seg filters" role="group" aria-label="Filter games">
+      {#each FILTERS as [value, label] (value)}
+        <button type="button" class="btn" aria-pressed={filter === value} onclick={() => (filter = value)}>
+          {label}
+        </button>
+      {/each}
+    </div>
+  {/if}
+
   {#if rows}
     <ul>
-      {#each rows as row, i (`${row.id}-${i}`)}
+      {#each visible as row, i (`${row.id}-${i}`)}
         {@const side = sideIn(row.white, row.black, me)}
         {@const outcome = outcomeFor(row.result, side)}
         {@const slip = row.summary ? slipFor(row.summary.worst, side) : null}
@@ -320,6 +341,16 @@
                 {#if row.progress === null}
                   <span class="btn primary">Review</span>
                 {:else}
+                  <span
+                    class="track"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow={Math.round(row.progress * 100)}
+                    aria-label="Analysis progress"
+                  >
+                    <span class="fill" style:width="{Math.round(row.progress * 100)}%"></span>
+                  </span>
                   <strong>{Math.round(row.progress * 100)}%</strong>analysing
                 {/if}
               </span>
@@ -328,7 +359,11 @@
         </li>
       {:else}
         <li class="empty">
-          {loaded ? 'No standard games here.' : 'Load your games, or paste a PGN, to review one.'}
+          {rows.length
+            ? 'No games match this filter.'
+            : loaded
+              ? 'No standard games here.'
+              : 'Load your games, or paste a PGN, to review one.'}
         </li>
       {/each}
     </ul>
@@ -352,9 +387,23 @@
     margin-bottom: 16px;
     padding: 12px;
   }
-  .sources {
-    display: flex;
-    gap: 8px;
+  .filters {
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .track {
+    display: block;
+    width: 112px;
+    height: 6px;
+    margin-bottom: 5px;
+    border-radius: 3px;
+    background: var(--panel2);
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    height: 100%;
+    background: var(--accent);
   }
   .find input {
     flex: 1;

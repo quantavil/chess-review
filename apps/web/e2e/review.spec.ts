@@ -8,6 +8,7 @@ test('an import link opens a review that starts from where the game turned', asy
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1)
   await expect(page).toHaveURL(/#\/review\/[0-9a-f]{16}\?u=Black$/)
   const turns = page.getByRole('group', { name: 'Turning points' })
+  await expect(page.getByRole('group', { name: 'Move classifications' })).toBeVisible()
   await turns.getByRole('button', { name: /Bxd1/ }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('5… Bxd1')
   await expect(page.getByText('· you')).toHaveCount(1)
@@ -83,6 +84,12 @@ test('every move carries a classification badge, and saving is local only', asyn
 
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.getByText(/saved only on this device/)).toBeVisible()
+
+  // Board colours are a setting now, applied to the root element.
+  await page.getByRole('button', { name: 'Green board' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-board', 'green')
+  await page.getByRole('button', { name: 'Brown board' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-board', 'brown')
 })
 
 test('a review is still there after a reload', async ({ page }) => {

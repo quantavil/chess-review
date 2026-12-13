@@ -39,7 +39,7 @@
   <span class="axis a-mid">50</span>
   <span class="axis a-bot">0</span>
   {#if nowEval}
-    <span class="now" style:left="{nowX}%" style:top="{nowY}%">{nowEval}</span>
+    <span class="now" class:below={nowY < 30} style:left="{nowX}%" style:top="{nowY}%">{nowEval}</span>
   {/if}
   <!-- A range input over the picture gives click, drag and keyboard seeking natively. -->
   <input
@@ -96,6 +96,9 @@
   }
   .a-bot {
     bottom: 5px;
+  }
+  .now.below {
+    transform: translate(-50%, 60%);
   }
   .now {
     position: absolute;

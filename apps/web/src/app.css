@@ -23,7 +23,46 @@
   --book: light-dark(#8a5a33, #a26a3d);
   --miss: light-dark(#c65a1e, #cf6420);
   --good: light-dark(#3f6b16, #7fb342);
+  --danger: light-dark(#b3261e, #f87171);
   --header: 60px;
+  /* Coordinate colours per board theme; the square colours live with the themes below. */
+  --coord-on-light: #946743;
+  --coord-on-dark: #f0d9b5;
+}
+:root[data-board="green"] {
+  --coord-on-light: #769656;
+  --coord-on-dark: #eeeed2;
+  --sq-light: #eeeed2;
+  --sq-dark: #769656;
+}
+:root[data-board="blue"] {
+  --coord-on-light: #7d9bb3;
+  --coord-on-dark: #dee3e6;
+  --sq-light: #dee3e6;
+  --sq-dark: #8ca2ad;
+}
+:root[data-board="grey"] {
+  --coord-on-light: #8a8a8a;
+  --coord-on-dark: #f0f0f0;
+  --sq-light: #f0f0f0;
+  --sq-dark: #9e9e9e;
+}
+/*
+ * Board square colours beyond the imported brown set. A 25% tile is a 2x2 of squares, and a
+ * conic gradient paints its four quadrants, so the repeat is a plain checkerboard. Brown keeps
+ * the chessground SVG because its last-move and highlight styling already matches it.
+ */
+:root[data-board="green"] cg-board,
+:root[data-board="blue"] cg-board,
+:root[data-board="grey"] cg-board {
+  background-color: var(--sq-light);
+  background-image: conic-gradient(
+    var(--sq-dark) 0 25%,
+    var(--sq-light) 0 50%,
+    var(--sq-dark) 0 75%,
+    var(--sq-light) 0
+  );
+  background-size: 25% 25%;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -65,7 +104,10 @@ textarea {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
 }
 .btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   padding: 9px 16px;
   border: 0;
   border-radius: 4px;
@@ -84,9 +126,34 @@ textarea {
   background: var(--primary);
   color: #fff;
 }
+.btn.danger {
+  color: var(--danger);
+}
+.btn.danger:hover:not(:disabled) {
+  background: var(--danger);
+  color: #fff;
+}
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
+}
+/* Segmented choice: one bordered group, the pressed segment filled, as on Lichess and Chess.com. */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 6px;
+  background: var(--panel2);
+}
+.seg .btn {
+  min-height: 32px;
+  padding: 6px 14px;
+  background: transparent;
+  text-transform: none;
+}
+.seg .btn[aria-pressed="true"] {
+  background: var(--primary);
+  color: #fff;
 }
 .field {
   padding: 8px 12px;
@@ -171,11 +238,11 @@ cg-container {
 .cg-wrap.orientation-white coords.files coord:nth-child(odd),
 .cg-wrap.orientation-black coords.ranks coord:nth-child(even),
 .cg-wrap.orientation-black coords.files coord:nth-child(even) {
-  color: #f0d9b5;
+  color: var(--coord-on-dark);
 }
 .cg-wrap.orientation-white coords.ranks coord:nth-child(even),
 .cg-wrap.orientation-white coords.files coord:nth-child(even),
 .cg-wrap.orientation-black coords.ranks coord:nth-child(odd),
 .cg-wrap.orientation-black coords.files coord:nth-child(odd) {
-  color: #946743;
+  color: var(--coord-on-light);
 }

@@ -6,7 +6,11 @@ and your games never leave your device.
 - **Review**: the turning points first, each move labelled, why a mistake was a mistake, and a better line
   you can play through or try yourself.
 - **Games**: load them by chess.com or Lichess username, or paste a PGN.
+- **Play**: a game against the computer on this device, at three strengths, with the eval bar, captured
+  pieces and material shown — and the finished game one click from a review.
 - **Puzzles**: your own mistakes, asked again until they stick.
+
+Board colours (brown, green, blue, grey) and coordinates are in Settings, next to the analysis depth.
 
 A fork of [imrajyavardhan12/chess-review](https://github.com/imrajyavardhan12/chess-review), rebuilt with a
 Lichess-style analysis board.
